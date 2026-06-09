@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Aplicación de análisis de inversiones con entrevista guiada, scoring de activos y construcción de cartera personalizada."
+    />
+    <title>Invertir OL Copilot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+
+    <main class="app-shell">
+      <section class="hero panel">
+        <div class="hero-copy">
+          <p class="eyebrow">Sistema maestro de análisis y gestión de inversiones</p>
+          <h1>Invertí con disciplina, no con intuición.</h1>
+          <p class="hero-text">
+            Esta aplicación entrevista primero, arma tu perfil inversor, analiza el contexto macro,
+            califica activos y construye una cartera con explicaciones claras y trazables.
+          </p>
+          <div class="hero-actions">
+            <button class="primary" id="startInterviewBtn">Empezar entrevista</button>
+            <button class="secondary" id="loadExampleBtn">Cargar ejemplo</button>
+            <button class="ghost" id="resetBtnTop">Limpiar todo</button>
+          </div>
+        </div>
+        <div class="hero-card">
+          <div class="hero-card__metric">
+            <span>Modo</span>
+            <strong id="modeLabel">Descubrimiento obligatorio</strong>
+          </div>
+          <div class="hero-card__metric">
+            <span>Estado</span>
+            <strong id="completionLabel">0 de 15 respuestas</strong>
+          </div>
+          <div class="hero-card__metric">
+            <span>Sesión</span>
+            <strong id="sessionLabel">Sin guardar</strong>
+          </div>
+          <div class="hero-card__note">
+            <p>
+              No se muestran recomendaciones hasta que el perfil quede completo y consistente.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid-layout">
+        <section class="panel interview-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Entrevista</p>
+              <h2>Una pregunta por vez</h2>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+              <span id="progressText">0%</span>
+            </div>
+          </div>
+
+          <div class="question-card">
+            <div class="question-meta">
+              <span id="questionCounter">Pregunta 1 de 15</span>
+              <span id="questionTag">Obligatoria</span>
+            </div>
+            <h3 id="questionTitle">Cargando pregunta...</h3>
+            <p id="questionHelp">...</p>
+            <div id="questionInput"></div>
+            <div class="nav-row">
+              <button class="secondary" id="backBtn">Anterior</button>
+              <button class="primary" id="nextBtn">Siguiente</button>
+            </div>
+          </div>
+
+          <div class="status-grid">
+            <article class="status-card">
+              <span>Perfil detectado</span>
+              <strong id="profileLabel">Pendiente</strong>
+            </article>
+            <article class="status-card">
+              <span>Capital</span>
+              <strong id="capitalLabel">Pendiente</strong>
+            </article>
+            <article class="status-card">
+              <span>Horizonte</span>
+              <strong id="horizonLabel">Pendiente</strong>
+            </article>
+            <article class="status-card">
+              <span>Riesgo oculto</span>
+              <strong id="hiddenRiskLabel">Pendiente</strong>
+            </article>
+          </div>
+        </section>
+
+        <aside class="panel checklist-panel">
+          <div class="section-heading compact">
+            <div>
+              <p class="eyebrow">Cobertura mínima</p>
+              <h2>Lo que la app exige antes de recomendar</h2>
+            </div>
+          </div>
+          <ul class="checklist" id="coverageList"></ul>
+          <div class="macro-note">
+            <strong>Nota macro</strong>
+            <p>
+              El análisis macro usa una base editable dentro del código. En producción deberías
+              reemplazarla por datos en tiempo real o una fuente validada.
+            </p>
+          </div>
+        </aside>
+      </section>
+
+      <section class="panel analysis-panel" id="analysisPanel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Diagnóstico</p>
+            <h2>Resultado completo</h2>
+          </div>
+          <div class="analysis-actions">
+            <button class="secondary" id="analyzeBtn">Construir análisis</button>
+          </div>
+        </div>
+
+        <div class="analysis-empty" id="analysisEmpty">
+          Completa la entrevista para generar perfil, cartera, escenarios y recomendaciones.
+        </div>
+
+        <div id="analysisOutput" class="analysis-output hidden"></div>
+      </section>
+
+      <section class="panel explain-panel">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">Cómo piensa</p>
+            <h2>Arquitectura de decisión</h2>
+          </div>
+        </div>
+        <div class="explain-grid">
+          <article>
+            <h3>1. Descubrimiento</h3>
+            <p>
+              La app bloquea cualquier recomendación hasta obtener capital, moneda, residencia,
+              horizonte, riesgo, liquidez, objetivos, restricciones y experiencia.
+            </p>
+          </article>
+          <article>
+            <h3>2. Perfil y restricciones</h3>
+            <p>
+              Con esos datos clasifica el perfil, detecta vacíos, riesgos ocultos y límites de
+              exposición antes de pensar en activos.
+            </p>
+          </article>
+          <article>
+            <h3>3. Construcción de cartera</h3>
+            <p>
+              Luego asigna pesos usando reglas heurísticas que priorizan preservación, diversificación
+              y relación riesgo-retorno, con ajuste especial para Argentina.
+            </p>
+          </article>
+          <article>
+            <h3>4. Explicación trazable</h3>
+            <p>
+              Cada recomendación muestra una tesis, un nivel de convicción, un riesgo principal y el
+              motivo por el cual entra o sale de la cartera.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <template id="optionTemplate">
+      <button class="choice"></button>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>
