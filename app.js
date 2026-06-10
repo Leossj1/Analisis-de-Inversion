@@ -1,9 +1,8 @@
-const STORAGE_KEY = "invertir-ol-copilot-state-v1";
+const STORAGE_KEY = "iol-assistant-state-v3";
 
-const mandatoryFields = [
+const QUESTION_IDS = [
   "capitalDisponible",
   "monedaBase",
-  "edad",
   "residenciaFiscal",
   "ingresosMensuales",
   "ahorroMensual",
@@ -11,63 +10,46 @@ const mandatoryFields = [
   "inversionesActuales",
   "horizonteTemporal",
   "toleranciaRiesgo",
-  "necesidadesLiquidez",
   "objetivosFinancieros",
-  "rentaOCapital",
   "restricciones",
   "experienciaPrevias",
 ];
 
-const questions = [
+const QUESTIONS = [
   {
     id: "capitalDisponible",
     title: "¿Cuánto capital disponible tenés para invertir hoy?",
-    help: "Necesito el monto que podrías asignar sin comprometer tu liquidez operativa.",
+    help: "Tomamos solo el capital realmente asignable sin comprometer tu caja operativa.",
     type: "money",
-    tag: "Obligatoria",
     placeholder: "Ej.: 25000",
   },
   {
     id: "monedaBase",
     title: "¿Cuál es la moneda base de tu patrimonio?",
-    help: "La moneda en la que pensás tu patrimonio, tus gastos y tu patrimonio total.",
+    help: "La app trabaja mejor si definís la moneda con la que medís tu patrimonio total.",
     type: "select",
-    options: ["ARS", "USD", "EUR", "Otra"],
-    tag: "Obligatoria",
-  },
-  {
-    id: "edad",
-    title: "¿Qué edad tenés?",
-    help: "Sirve para evaluar horizonte, capacidad de recuperación y sesgo de cartera.",
-    type: "number",
-    min: 18,
-    max: 100,
-    placeholder: "Ej.: 38",
-    tag: "Obligatoria",
+    options: ["ARS", "USD", "Mixta", "Otra"],
   },
   {
     id: "residenciaFiscal",
-    title: "¿En qué país tenés residencia fiscal?",
-    help: "Este dato cambia el tratamiento de riesgo, impuestos y exposición geográfica.",
-    type: "text",
-    placeholder: "Ej.: Argentina",
-    tag: "Obligatoria",
+    title: "¿Sos residente fiscal de la República Argentina?",
+    help: "Esta versión está limitada 100% a Argentina. Si la respuesta es no, no se mostrarán recomendaciones.",
+    type: "select",
+    options: ["Sí", "No"],
   },
   {
     id: "ingresosMensuales",
     title: "¿Cuáles son tus ingresos mensuales netos aproximados?",
-    help: "Necesito un valor mensual promedio, en tu moneda base.",
+    help: "Necesito un valor mensual promedio para dimensionar capacidad de ahorro y resiliencia.",
     type: "money",
     placeholder: "Ej.: 4500",
-    tag: "Obligatoria",
   },
   {
     id: "ahorroMensual",
     title: "¿Cuánto podés ahorrar o invertir cada mes?",
-    help: "Esto define ritmo de construcción de cartera y tolerancia a la volatilidad.",
+    help: "Esto define velocidad de construcción de cartera y ritmo de rebalanceo.",
     type: "money",
     placeholder: "Ej.: 1200",
-    tag: "Obligatoria",
   },
   {
     id: "patrimonioTotal",
@@ -75,421 +57,813 @@ const questions = [
     help: "Incluí efectivo, inversiones, inmuebles y otros activos relevantes.",
     type: "money",
     placeholder: "Ej.: 180000",
-    tag: "Obligatoria",
   },
   {
     id: "inversionesActuales",
     title: "¿Qué inversiones tenés hoy?",
-    help: "Podés separar por coma. Ejemplos: plazo fijo, CEDEARs, ONs, ETFs, bonos.",
+    help: "Podés separar por coma. Ejemplos: plazo fijo, CEDEARs, ONs, bonos, caución, FCI, dólar MEP.",
     type: "textarea",
     placeholder: "Describe tu cartera actual",
-    tag: "Obligatoria",
   },
   {
     id: "horizonteTemporal",
     title: "¿Cuál es tu horizonte temporal principal?",
-    help: "Pensá en el plazo más probable para usar ese capital.",
+    help: "Si querés, usá una escala más fina entre corto, mediano y largo plazo.",
     type: "select",
-    options: ["Menos de 1 año", "1 a 3 años", "3 a 5 años", "Más de 5 años"],
-    tag: "Obligatoria",
+    options: [
+      "Corto plazo",
+      "Corto-mediano plazo",
+      "Mediano plazo",
+      "Mediano-largo plazo",
+      "Largo plazo",
+    ],
   },
   {
     id: "toleranciaRiesgo",
     title: "¿Cómo describirías tu tolerancia al riesgo?",
-    help: "No busco lo que querés ganar, sino lo que realmente soportarías ver caer.",
+    help: "Busco lo que soportarías ver caer sin abandonar el plan.",
     type: "select",
-    options: ["Muy baja", "Baja", "Media", "Alta", "Muy alta"],
-    tag: "Obligatoria",
-  },
-  {
-    id: "necesidadesLiquidez",
-    title: "¿Qué necesidades de liquidez tenés en los próximos 12 meses?",
-    help: "Por ejemplo: compra de auto, viaje, alquiler, educación o fondo de emergencia.",
-    type: "textarea",
-    placeholder: "Describe usos probables del dinero",
-    tag: "Obligatoria",
+    options: ["Bajo", "Bajo-medio", "Medio", "Medio-alto", "Alto"],
   },
   {
     id: "objetivosFinancieros",
-    title: "¿Cuáles son tus objetivos financieros principales?",
-    help: "Ej.: preservar capital, generar renta, comprar vivienda, crecer patrimonio.",
-    type: "textarea",
-    placeholder: "Define objetivos ordenados por prioridad",
-    tag: "Obligatoria",
-  },
-  {
-    id: "rentaOCapital",
-    title: "¿Priorizás generación de renta o acumulación de capital?",
-    help: "Esto cambia mucho la estructura de bonos, dividendos y crecimiento.",
-    type: "select",
-    options: ["Renta", "Acumulación", "Mixto"],
-    tag: "Obligatoria",
+    title: "¿Cuál es tu objetivo principal y qué priorizás: renta o crecimiento?",
+    help: "Una sola respuesta alcanza si definís objetivo principal, prioridad secundaria y contexto.",
+    type: "goal",
+    options: ["Preservar capital", "Generar renta", "Crecer capital", "Mixto"],
+    placeholder: "Contexto extra, por ejemplo: compra de vivienda, jubilación, ingreso extra, etc.",
   },
   {
     id: "restricciones",
-    title: "¿Tenés restricciones personales, sectoriales o éticas?",
-    help: "Podés elegir varias opciones o escribir una restricción libre.",
+    title: "¿Tenés restricciones personales, sectoriales o de instrumento?",
+    help: "Podés elegir varias restricciones o sumar una observación libre.",
     type: "multi",
-    options: ["Sin energía", "Sin bancos", "Sin armamento", "Sin Argentina", "Sin criptomonedas", "Otra"],
-    tag: "Obligatoria",
+    options: ["Sin bancos", "Sin energía", "Sin soberanos", "Sin CEDEARs", "Solo pesos", "Solo cobertura en dólares", "Otra"],
   },
   {
     id: "experienciaPrevias",
     title: "¿Tuviste experiencia invirtiendo antes?",
-    help: "La experiencia previa ayuda a calibrar complejidad, tamaño de ticket y disciplina.",
+    help: "Sirve para calibrar complejidad, lenguaje y tipo de instrumentos.",
     type: "select",
     options: ["Ninguna", "Básica", "Intermedia", "Avanzada"],
-    tag: "Obligatoria",
   },
 ];
 
-const assetUniverse = [
+const ASSET_UNIVERSE = [
   {
-    asset: "ETF S&P 500",
-    ticker: "VOO",
-    type: "ETF",
-    country: "EE. UU.",
-    category: "equity",
-    baseRisk: 56,
-    baseReturn: 78,
-    liquidity: 95,
-    valuation: 71,
-    macroSensitivity: 74,
-    thesis: "Amplia exposición a las principales empresas de EE. UU. con sesgo de calidad y resiliencia."
-  },
-  {
-    asset: "ETF Nasdaq 100",
-    ticker: "QQQ",
-    type: "ETF",
-    country: "EE. UU.",
-    category: "growth",
-    baseRisk: 68,
-    baseReturn: 84,
-    liquidity: 97,
-    valuation: 59,
-    macroSensitivity: 82,
-    thesis: "Mayor crecimiento potencial, pero sensible a tasas y valuación de megacaps tecnológicas."
-  },
-  {
-    asset: "Treasury Bill 3M",
-    ticker: "BIL",
-    type: "Instrumento monetario",
-    country: "EE. UU.",
+    id: "fci_money_market_ars",
+    asset: "FCI Money Market ARS",
+    ticker: "MM ARS",
+    type: "Fondo común",
+    country: "Argentina",
     category: "cash",
-    baseRisk: 10,
-    baseReturn: 33,
+    sector: "liquidez",
+    quality: 84,
+    expectedReturn: 28,
+    risk: 12,
     liquidity: 100,
-    valuation: 88,
-    macroSensitivity: 21,
-    thesis: "Alternativa conservadora para estacionar liquidez con riesgo soberano mínimo en dólares."
+    duration: 1,
+    dollarized: false,
+    localBias: 16,
+    thesis: "Caja operativa y parking de corto plazo con alta disponibilidad dentro de IOL.",
   },
   {
-    asset: "Treasury 10Y",
-    ticker: "IEF",
-    type: "Bono del Tesoro",
-    country: "EE. UU.",
-    category: "bond",
-    baseRisk: 28,
-    baseReturn: 46,
+    id: "caucion_lecap",
+    asset: "Caución / Lecap corta",
+    ticker: "CAU / Sxx",
+    type: "Instrumento monetario",
+    country: "Argentina",
+    category: "cash",
+    sector: "liquidez",
+    quality: 78,
+    expectedReturn: 35,
+    risk: 16,
     liquidity: 98,
-    valuation: 66,
-    macroSensitivity: 61,
-    thesis: "Buena herramienta de diversificación si la inflación y la política monetaria se enfrían."
+    duration: 2,
+    dollarized: false,
+    localBias: 18,
+    thesis: "Mejor que caja si el horizonte es corto y la prioridad es no perder tiempo muerto.",
   },
   {
-    asset: "Crédito Investment Grade",
-    ticker: "LQD",
-    type: "Bono corporativo",
-    country: "Global",
+    id: "bono_cer_corto",
+    asset: "Bono CER corto",
+    ticker: "CER",
+    type: "Bono local",
+    country: "Argentina",
     category: "bond",
-    baseRisk: 35,
-    baseReturn: 52,
-    liquidity: 91,
-    valuation: 64,
-    macroSensitivity: 58,
-    thesis: "Renta relativamente estable con spread corporativo moderado y buen acceso global."
+    sector: "inflacion",
+    quality: 70,
+    expectedReturn: 52,
+    risk: 36,
+    liquidity: 82,
+    duration: 3,
+    dollarized: false,
+    localBias: 10,
+    thesis: "Defensa contra inflación local si el plazo acompaña y la curva remunera el riesgo.",
   },
   {
-    asset: "Dividendos de calidad",
-    ticker: "VIG",
-    type: "ETF",
-    country: "EE. UU.",
-    category: "equity",
-    baseRisk: 46,
-    baseReturn: 66,
-    liquidity: 93,
-    valuation: 68,
-    macroSensitivity: 57,
-    thesis: "Equilibrio entre crecimiento y renta para perfiles que necesitan menor volatilidad relativa."
-  },
-  {
-    asset: "CEDEAR Tech Leaders",
-    ticker: "AAPL / MSFT / AMZN",
-    type: "CEDEARs",
-    country: "Global",
-    category: "equity",
-    baseRisk: 59,
-    baseReturn: 80,
-    liquidity: 88,
-    valuation: 62,
-    macroSensitivity: 72,
-    thesis: "Calidad global con acceso local indirecto y moneda dura implícita."
-  },
-  {
-    asset: "Acciones argentinas quality",
-    ticker: "GGAL / YPF / TXAR",
-    type: "Acción",
+    id: "bono_dollar_linked",
+    asset: "Bono dollar-linked / hard dollar",
+    ticker: "DL / HD",
+    type: "Bono local",
     country: "Argentina",
-    category: "argentina_equity",
-    baseRisk: 83,
-    baseReturn: 88,
-    liquidity: 72,
-    valuation: 57,
-    macroSensitivity: 90,
-    thesis: "Potencial alto, pero dominado por riesgo país, regulatorio, cambiario y político."
-  },
-  {
-    asset: "Bonos soberanos argentinos",
-    ticker: "GD30 / AL30",
-    type: "Bono soberano",
-    country: "Argentina",
-    category: "argentina_credit",
-    baseRisk: 92,
-    baseReturn: 76,
+    category: "bond",
+    sector: "cobertura",
+    quality: 68,
+    expectedReturn: 54,
+    risk: 42,
     liquidity: 78,
-    valuation: 49,
-    macroSensitivity: 95,
-    thesis: "Solo justificables si el descuento compensa una combinación severa de riesgos soberanos."
+    duration: 3,
+    dollarized: true,
+    localBias: 8,
+    thesis: "Cobertura cambiaria o hard-dollar para patrimonios argentinos con horizonte intermedio.",
   },
   {
+    id: "on_hard_dollar",
     asset: "Obligación Negociable hard dollar",
-    ticker: "ON corporativa",
+    ticker: "ON USD",
     type: "Obligación Negociable",
     country: "Argentina",
-    category: "argentina_credit",
-    baseRisk: 58,
-    baseReturn: 67,
-    liquidity: 66,
-    valuation: 61,
-    macroSensitivity: 79,
-    thesis: "Puede ser más defendible que deuda soberana argentina si la estructura es sólida y corta."
+    category: "bond",
+    sector: "credito",
+    quality: 75,
+    expectedReturn: 60,
+    risk: 48,
+    liquidity: 76,
+    duration: 4,
+    dollarized: true,
+    localBias: 12,
+    thesis: "Suele ser más defendible que deuda soberana si el emisor es sólido y la estructura ayuda.",
   },
   {
-    asset: "Money Market USD",
-    ticker: "CASH USD",
-    type: "Efectivo",
+    id: "cedear_calidad",
+    asset: "CEDEAR Calidad",
+    ticker: "AAPL / MSFT / AMZN",
+    type: "CEDEAR",
     country: "Global",
-    category: "cash",
-    baseRisk: 5,
-    baseReturn: 20,
-    liquidity: 100,
-    valuation: 100,
-    macroSensitivity: 5,
-    thesis: "Máxima flexibilidad para cubrir gastos, oportunidades y shocks de liquidez."
+    category: "equity",
+    sector: "tech",
+    quality: 88,
+    expectedReturn: 76,
+    risk: 56,
+    liquidity: 90,
+    duration: 4,
+    dollarized: true,
+    localBias: 4,
+    thesis: "Exposición a calidad global con cobertura indirecta de moneda dura dentro de IOL.",
   },
   {
-    asset: "Money Market ARS",
-    ticker: "CASH ARS",
-    type: "Instrumento monetario",
+    id: "cedear_sp500",
+    asset: "CEDEAR S&P 500",
+    ticker: "VOO / IVV",
+    type: "CEDEAR",
+    country: "Global",
+    category: "equity",
+    sector: "diversificado",
+    quality: 85,
+    expectedReturn: 72,
+    risk: 50,
+    liquidity: 92,
+    duration: 4,
+    dollarized: true,
+    localBias: 3,
+    thesis: "Núcleo global simple para diversificar sin salir del broker local.",
+  },
+  {
+    id: "cedear_nasdaq",
+    asset: "CEDEAR Nasdaq 100",
+    ticker: "QQQ",
+    type: "CEDEAR",
+    country: "Global",
+    category: "growth",
+    sector: "tech",
+    quality: 82,
+    expectedReturn: 80,
+    risk: 68,
+    liquidity: 88,
+    duration: 5,
+    dollarized: true,
+    localBias: 2,
+    thesis: "Más crecimiento potencial, pero exige tolerancia a valuaciones y tasas altas.",
+  },
+  {
+    id: "acciones_argentinas",
+    asset: "Acciones argentinas líderes",
+    ticker: "YPF / PAMP / GGAL",
+    type: "Acción local",
+    country: "Argentina",
+    category: "equity",
+    sector: "local",
+    quality: 64,
+    expectedReturn: 84,
+    risk: 82,
+    liquidity: 70,
+    duration: 5,
+    dollarized: false,
+    localBias: 22,
+    thesis: "Solo si el descuento y el horizonte compensan el riesgo país, regulatorio y político.",
+  },
+  {
+    id: "bono_soberano",
+    asset: "Bono soberano hard dollar",
+    ticker: "GD / AL",
+    type: "Bono soberano",
+    country: "Argentina",
+    category: "sovereign",
+    sector: "credito",
+    quality: 52,
+    expectedReturn: 70,
+    risk: 90,
+    liquidity: 74,
+    duration: 4,
+    dollarized: true,
+    localBias: 18,
+    thesis: "Solo tiene sentido con prima extrema y tolerancia real al riesgo soberano argentino.",
+  },
+  {
+    id: "mep_parking",
+    asset: "Dólar MEP / cobertura táctica",
+    ticker: "MEP",
+    type: "Cobertura",
     country: "Argentina",
     category: "cash",
-    baseRisk: 18,
-    baseReturn: 28,
+    sector: "cobertura",
+    quality: 90,
+    expectedReturn: 18,
+    risk: 8,
     liquidity: 100,
-    valuation: 92,
-    macroSensitivity: 34,
-    thesis: "Útil solo si la liquidez en pesos tiene una finalidad clara y de muy corto plazo."
-  }
+    duration: 1,
+    dollarized: true,
+    localBias: 12,
+    thesis: "No es una inversión de rendimiento, es una herramienta de preservación y cobertura.",
+  },
 ];
 
-const macroSnapshot = {
-  unitedStates: {
-    inflation: "Desinflación progresiva pero todavía sensible a energía, salarios y vivienda.",
-    rates: "Tasas reales elevadas; la FED sigue condicionando activos de duración larga.",
-    fed: "Sesgo prudente: prioriza credibilidad antiinflacionaria antes que recortes agresivos.",
-    labor: "Mercado laboral todavía resistente, aunque con enfriamiento gradual.",
-    growth: "Crecimiento moderado con riesgo de desaceleración si el crédito se endurece más.",
-    recession: "Riesgo no dominante, pero tampoco trivial; depende del crédito y del consumo.",
-    bonds: "Los bonos largos siguen expuestos a volatilidad por tasa y expectativas de inflación.",
-    stocks: "Las acciones de calidad y cash flow sólido siguen mejor posicionadas que las cíclicas puras."
+const MACRO_SNAPSHOT = {
+  argentina: {
+    inflation: "Inflación todavía sensible a inercia, tipo de cambio y correcciones de precios relativos.",
+    fx: "El tipo de cambio sigue siendo el eje de cobertura del patrimonio argentino.",
+    reserves: "Las reservas y la acumulación neta siguen siendo variables críticas a monitorear.",
+    countryRisk: "El riesgo país define la prima necesaria para bonos y crédito local.",
+    fiscal: "La sostenibilidad fiscal condiciona spreads, financiamiento y confianza.",
+    monetary: "La política monetaria continúa siendo reactiva y menos estable que en economías desarrolladas.",
+    regulation: "La estabilidad regulatoria no debe asumirse; cualquier instrumento local necesita descuento suficiente.",
+    politics: "La lectura política sigue siendo material para valuación y flujo de capital.",
   },
   global: {
-    cycle: "El ciclo global sigue fragmentado: EE. UU. relativamente fuerte, Europa más lenta, China con rebotes intermitentes.",
-    commodities: "Materias primas sensibles a geopolítica, transición energética y demanda china.",
-    geopolitics: "Persisten tensiones comerciales, energéticas y militares con impacto en riesgo de mercado.",
-    tech: "La tendencia estructural sigue siendo inteligencia artificial, automatización y software de infraestructura.",
-    flows: "Los flujos favorecen activos líquidos, calidad y monedas fuertes cuando el estrés sube."
+    cycle: "El ciclo global todavía favorece calidad, liquidez y selectividad sobre beta ciega.",
+    rates: "Las tasas internacionales condicionan duration, bonos largos y múltiplos de crecimiento.",
+    commodities: "Materias primas y energía siguen influenciadas por geopolítica y transición energética.",
+    tech: "La tendencia estructural más potente sigue siendo software, automatización e inteligencia artificial.",
+    flows: "Los flujos se mueven hacia activos líquidos, calidad y moneda fuerte en momentos de estrés.",
   },
-  argentina: {
-    inflation: "La inflación puede seguir alta y volátil; la indexación y la inercia siguen importando.",
-    fx: "El tipo de cambio sigue siendo un eje central de cobertura para cualquier patrimonio en pesos.",
-    reserves: "Las reservas netas y la capacidad de acumulación siguen siendo un punto de fragilidad.",
-    countryRisk: "El riesgo país continúa como variable crítica para bonos y acciones locales.",
-    fiscal: "La sostenibilidad fiscal y el acceso al financiamiento siguen condicionando la curva soberana.",
-    monetary: "La política monetaria tiende a ser reactiva y menos previsible que en economías desarrolladas.",
-    debt: "El perfil de deuda sigue requiriendo monitoreo fino de rollover, spreads y calendario.",
-    regulation: "La estabilidad regulatoria no debe asumirse; cualquier posición local necesita descuento suficiente.",
-    politics: "La probabilidad de cambios políticos y regulatorios sigue elevada en términos relativos.",
-    currencyRisk: "La cobertura cambiaria es casi una variable obligatoria para horizontes medios y largos.",
-    creditRisk: "El riesgo de crédito doméstico sigue siendo selectivo y dependiente de emisor/estructura."
-  }
+  unitedStates: {
+    inflation: "Desinflación en curso, pero aún importante para precios de bonos y acciones growth.",
+    fed: "La FED sigue siendo el ancla de valuación global y de duración.",
+    labor: "Mercado laboral todavía razonablemente sano aunque menos recalentado.",
+    growth: "Crecimiento moderado con riesgo de desaceleración si el crédito se endurece.",
+  },
 };
 
-const state = {
-  currentIndex: 0,
-  answers: loadState(),
-  analysisBuilt: false,
+const STATE = loadState();
+const SOURCE_CONFIG = loadSourceConfig();
+const MARKET_STATE = {
+  selectedSeries: "sp500",
+  quotes: {},
+  series: {},
+  news: [],
+  sources: {},
+  lastUpdated: null,
 };
 
 const nodes = {
-  modeLabel: document.getElementById("modeLabel"),
-  completionLabel: document.getElementById("completionLabel"),
-  sessionLabel: document.getElementById("sessionLabel"),
-  progressFill: document.getElementById("progressFill"),
-  progressText: document.getElementById("progressText"),
+  themeToggle: document.getElementById("themeToggle"),
+  userSelect: document.getElementById("userSelect"),
+  newUserBtn: document.getElementById("newUserBtn"),
+  newUserName: document.getElementById("newUserName"),
+  createUserBtn: document.getElementById("createUserBtn"),
+  loadExampleBtn: document.getElementById("loadExampleBtn"),
+  saveSnapshotBtn: document.getElementById("saveSnapshotBtn"),
+  resetBtn: document.getElementById("resetBtn"),
+  analyzeBtn: document.getElementById("analyzeBtn"),
+  sendChatBtn: document.getElementById("sendChatBtn"),
+  chatInput: document.getElementById("chatInput"),
+  chatLog: document.getElementById("chatLog"),
+  coverageList: document.getElementById("coverageList"),
+  contextGrid: document.getElementById("contextGrid"),
+  analysisEmpty: document.getElementById("analysisEmpty"),
+  analysisOutput: document.getElementById("analysisOutput"),
   questionCounter: document.getElementById("questionCounter"),
   questionTag: document.getElementById("questionTag"),
   questionTitle: document.getElementById("questionTitle"),
   questionHelp: document.getElementById("questionHelp"),
   questionInput: document.getElementById("questionInput"),
-  nextBtn: document.getElementById("nextBtn"),
   backBtn: document.getElementById("backBtn"),
-  startInterviewBtn: document.getElementById("startInterviewBtn"),
-  loadExampleBtn: document.getElementById("loadExampleBtn"),
-  resetBtnTop: document.getElementById("resetBtnTop"),
-  analyzeBtn: document.getElementById("analyzeBtn"),
-  coverageList: document.getElementById("coverageList"),
+  nextBtn: document.getElementById("nextBtn"),
+  progressFill: document.getElementById("progressFill"),
+  progressText: document.getElementById("progressText"),
+  completionLabel: document.getElementById("completionLabel"),
   profileLabel: document.getElementById("profileLabel"),
   capitalLabel: document.getElementById("capitalLabel"),
-  horizonLabel: document.getElementById("horizonLabel"),
-  hiddenRiskLabel: document.getElementById("hiddenRiskLabel"),
-  analysisEmpty: document.getElementById("analysisEmpty"),
-  analysisOutput: document.getElementById("analysisOutput"),
-  analysisPanel: document.getElementById("analysisPanel"),
+  historyLabel: document.getElementById("historyLabel"),
+  marketLastUpdated: document.getElementById("marketLastUpdated"),
+  refreshMarketsBtn: document.getElementById("refreshMarketsBtn"),
+  refreshNewsBtn: document.getElementById("refreshNewsBtn"),
+  quoteMep: document.getElementById("quoteMep"),
+  quoteCcl: document.getElementById("quoteCcl"),
+  quoteOficial: document.getElementById("quoteOficial"),
+  quoteRisk: document.getElementById("quoteRisk"),
+  quoteFed: document.getElementById("quoteFed"),
+  quoteUs10y: document.getElementById("quoteUs10y"),
+  quoteMepChange: document.getElementById("quoteMepChange"),
+  quoteCclChange: document.getElementById("quoteCclChange"),
+  quoteOficialChange: document.getElementById("quoteOficialChange"),
+  quoteRiskChange: document.getElementById("quoteRiskChange"),
+  quoteFedChange: document.getElementById("quoteFedChange"),
+  quoteUs10yChange: document.getElementById("quoteUs10yChange"),
+  marketChart: document.getElementById("marketChart"),
+  chartCaption: document.getElementById("chartCaption"),
+  newsFeed: document.getElementById("newsFeed"),
+  committeeChat: document.getElementById("committeeChat"),
+  committeeAnalyzeBtn: document.getElementById("committeeAnalyzeBtn"),
+  committeeHelpBtn: document.getElementById("committeeHelpBtn"),
+  committeeAlertBtn: document.getElementById("committeeAlertBtn"),
+  saveSourceConfigBtn: document.getElementById("saveSourceConfigBtn"),
+  fredApiKeyInput: document.getElementById("fredApiKeyInput"),
+  bcraBaseUrlInput: document.getElementById("bcraBaseUrlInput"),
+  iolTokenInput: document.getElementById("iolTokenInput"),
+  sourceCommentInput: document.getElementById("sourceCommentInput"),
 };
-
-const coverageRules = [
-  ["capitalDisponible", "Capital disponible"],
-  ["monedaBase", "Moneda base"],
-  ["edad", "Edad"],
-  ["residenciaFiscal", "Residencia fiscal"],
-  ["ingresosMensuales", "Ingresos mensuales"],
-  ["ahorroMensual", "Ahorro mensual"],
-  ["patrimonioTotal", "Patrimonio total"],
-  ["inversionesActuales", "Inversiones actuales"],
-  ["horizonteTemporal", "Horizonte temporal"],
-  ["toleranciaRiesgo", "Tolerancia al riesgo"],
-  ["necesidadesLiquidez", "Necesidades de liquidez"],
-  ["objetivosFinancieros", "Objetivos financieros"],
-  ["rentaOCapital", "Renta o capital"],
-  ["restricciones", "Restricciones"],
-  ["experienciaPrevias", "Experiencia previa"],
-];
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
+    if (!raw) {
+      return {
+        theme: prefersDarkTheme() ? "dark" : "light",
+        currentUserId: null,
+        users: {},
+        analysis: null,
+      };
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      theme: parsed.theme || (prefersDarkTheme() ? "dark" : "light"),
+      currentUserId: parsed.currentUserId || null,
+      users: parsed.users || {},
+      analysis: parsed.analysis || null,
+    };
   } catch {
-    return {};
+    return {
+      theme: prefersDarkTheme() ? "dark" : "light",
+      currentUserId: null,
+      users: {},
+      analysis: null,
+    };
   }
+}
+
+function prefersDarkTheme() {
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.answers));
-  nodes.sessionLabel.textContent = "Guardada localmente";
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
 }
 
-function formatMoney(value) {
-  const amount = Number(String(value).replace(/[^0-9.-]/g, ""));
-  if (!Number.isFinite(amount) || amount === 0) return "Pendiente";
-  return new Intl.NumberFormat("es-AR", {
-    style: "currency",
-    currency: state.answers.monedaBase || "USD",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
-function normalizeText(value) {
-  return String(value ?? "").trim().toLowerCase();
-}
-
-function exampleProfile() {
-  state.answers = {
-    capitalDisponible: 50000,
-    monedaBase: "USD",
-    edad: 41,
-    residenciaFiscal: "Argentina",
-    ingresosMensuales: 8500,
-    ahorroMensual: 1800,
-    patrimonioTotal: 320000,
-    inversionesActuales: "CEDEARs, un fondo money market y algo de cash USD",
-    horizonteTemporal: "3 a 5 años",
-    toleranciaRiesgo: "Media",
-    necesidadesLiquidez: "Fondo de emergencia y gastos escolares en los próximos 9 meses",
-    objetivosFinancieros: "Preservar capital, crecer patrimonio y mantener cobertura en dólares",
-    rentaOCapital: "Mixto",
-    restricciones: ["Sin energía", "Otra"],
-    experienciaPrevias: "Intermedia",
+function createEmptyUser(name) {
+  const id = `user_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`;
+  return {
+    id,
+    name,
+    answers: {},
+    chat: [],
+    history: [],
+    currentQuestionIndex: 0,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
   };
-  state.currentIndex = questions.length - 1;
-  state.analysisBuilt = false;
+}
+
+function ensureActiveUser() {
+  if (STATE.currentUserId && STATE.users[STATE.currentUserId]) {
+    return STATE.users[STATE.currentUserId];
+  }
+  const existing = Object.values(STATE.users)[0];
+  if (existing) {
+    STATE.currentUserId = existing.id;
+    saveState();
+    return existing;
+  }
+  const initialUser = createEmptyUser("Usuario principal");
+  STATE.users[initialUser.id] = initialUser;
+  STATE.currentUserId = initialUser.id;
   saveState();
-  render();
+  return initialUser;
 }
 
-function coverageCount() {
-  return mandatoryFields.filter((field) => Boolean(state.answers[field])).length;
+function activeUser() {
+  return ensureActiveUser();
 }
 
-function currentQuestion() {
-  return questions[state.currentIndex];
+function currentQuestionIndex() {
+  return activeUser().currentQuestionIndex || 0;
 }
 
-function render() {
-  const question = currentQuestion();
-  nodes.modeLabel.textContent = state.analysisBuilt ? "Análisis y cartera" : "Descubrimiento obligatorio";
-  nodes.completionLabel.textContent = `${coverageCount()} de ${mandatoryFields.length} respuestas`;
-  nodes.progressFill.style.width = `${(coverageCount() / mandatoryFields.length) * 100}%`;
-  nodes.progressText.textContent = `${Math.round((coverageCount() / mandatoryFields.length) * 100)}%`;
-  nodes.questionCounter.textContent = `Pregunta ${state.currentIndex + 1} de ${questions.length}`;
-  nodes.questionTag.textContent = question.tag;
-  nodes.questionTitle.textContent = question.title;
-  nodes.questionHelp.textContent = question.help;
-  nodes.backBtn.disabled = state.currentIndex === 0;
-  nodes.nextBtn.textContent = state.currentIndex === questions.length - 1 ? "Analizar" : "Siguiente";
-  nodes.questionInput.innerHTML = "";
-  renderQuestionInput(question);
-  renderCoverageList();
-  renderQuickStatus();
-  if (!state.analysisBuilt) {
-    nodes.analysisEmpty.classList.remove("hidden");
-    nodes.analysisOutput.classList.add("hidden");
-    nodes.analysisOutput.innerHTML = "";
+function setCurrentQuestionIndex(index) {
+  activeUser().currentQuestionIndex = index;
+  activeUser().updatedAt = new Date().toISOString();
+  saveState();
+}
+
+function setAnswer(questionId, value, options = {}) {
+  const user = activeUser();
+  user.answers[questionId] = value;
+  user.updatedAt = new Date().toISOString();
+  saveState();
+  if (options.rerender === true) {
+    renderStatic();
+  } else {
+    renderLivePanels();
   }
 }
 
+function getAnswer(questionId) {
+  return activeUser().answers[questionId];
+}
+
+function moneyFormatter(currency) {
+  const selected = currency || "ARS";
+  return new Intl.NumberFormat("es-AR", {
+    style: "currency",
+    currency: selected,
+    maximumFractionDigits: 0,
+  });
+}
+
+function formatMoney(value) {
+  const numeric = Number(value || 0);
+  if (!Number.isFinite(numeric) || numeric <= 0) return "Pendiente";
+  return moneyFormatter(getAnswer("monedaBase") || "ARS").format(numeric);
+}
+
+function normalize(value) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+function parseMoney(text) {
+  const numeric = Number(String(text).replace(/[^0-9.,-]/g, "").replace(/,/g, "."));
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
+function buildQuestionIndexMap() {
+  return QUESTIONS.reduce((acc, question, index) => {
+    acc[question.id] = index;
+    return acc;
+  }, {});
+}
+
+const QUESTION_INDEX = buildQuestionIndexMap();
+
+function isQuestionComplete(question) {
+  const value = getAnswer(question.id);
+  if (question.type === "goal") {
+    return Boolean(value && normalize(value.focus));
+  }
+  if (question.type === "multi") {
+    return Boolean((Array.isArray(value) && value.length) || normalize(getAnswer(`${question.id}Detalle`)));
+  }
+  if (question.type === "money") {
+    const numeric = Number(value);
+    return Number.isFinite(numeric) && numeric > 0;
+  }
+  return Boolean(value || value === 0);
+}
+
+function completedQuestionsCount() {
+  return QUESTIONS.filter(isQuestionComplete).length;
+}
+
+function profileScore() {
+  const horizon = normalize(getAnswer("horizonteTemporal"));
+  const risk = normalize(getAnswer("toleranciaRiesgo"));
+  const objective = getGoalValue();
+  let score = 50;
+
+  const horizonMap = {
+    "corto plazo": 5,
+    "corto-mediano plazo": 12,
+    "mediano plazo": 22,
+    "mediano-largo plazo": 34,
+    "largo plazo": 44,
+  };
+
+  const riskMap = {
+    "bajo": -18,
+    "bajo-medio": -8,
+    "medio": 0,
+    "medio-alto": 9,
+    "alto": 16,
+  };
+
+  score += horizonMap[horizon] || 0;
+  score += riskMap[risk] || 0;
+
+  if (objective.focus === "preservar capital") score -= 16;
+  if (objective.focus === "generar renta") score -= 4;
+  if (objective.focus === "crecer capital") score += 8;
+  if (objective.focus === "mixto") score += 2;
+
+  const income = Number(getAnswer("ingresosMensuales") || 0);
+  const savings = Number(getAnswer("ahorroMensual") || 0);
+  if (income > 0) {
+    const ratio = savings / income;
+    if (ratio >= 0.25) score += 7;
+    else if (ratio >= 0.12) score += 3;
+    else score -= 5;
+  }
+
+  const capital = Number(getAnswer("capitalDisponible") || 0);
+  const patrimonio = Number(getAnswer("patrimonioTotal") || 0);
+  if (capital > 0 && patrimonio > 0) {
+    const share = capital / patrimonio;
+    if (share <= 0.08) score += 4;
+    if (share > 0.3) score -= 5;
+  }
+
+  if (normalize(getAnswer("experienciaPrevias")).includes("avanz")) score += 6;
+  if (normalize(getAnswer("experienciaPrevias")).includes("ninguna")) score -= 4;
+
+  return clamp(score, 0, 100);
+}
+
+function profileLabel() {
+  const score = profileScore();
+  if (score < 35) return "Conservador";
+  if (score < 52) return "Defensivo";
+  if (score < 68) return "Balanceado";
+  if (score < 82) return "Crecimiento";
+  return "Agresivo";
+}
+
+function getGoalValue() {
+  const goal = getAnswer("objetivosFinancieros");
+  if (!goal) return { focus: "", detail: "" };
+  if (typeof goal === "string") return { focus: goal, detail: "" };
+  return {
+    focus: goal.focus || "",
+    detail: goal.detail || "",
+  };
+}
+
+function getRestrictions() {
+  const restrictions = Array.isArray(getAnswer("restricciones")) ? [...getAnswer("restricciones")] : [];
+  const detail = normalize(getAnswer("restriccionesDetalle"));
+  if (detail) restrictions.push(detail);
+  return restrictions.map(normalize).filter(Boolean);
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function addChatMessage(author, text, kind = "note") {
+  const user = activeUser();
+  user.chat.push({
+    author,
+    text,
+    kind,
+    at: new Date().toISOString(),
+  });
+  user.chat = user.chat.slice(-40);
+  user.updatedAt = new Date().toISOString();
+  saveState();
+  renderChat();
+}
+
+function createUserFromInput() {
+  const name = normalize(nodes.newUserName.value) ? nodes.newUserName.value.trim() : "Nuevo usuario";
+  const user = createEmptyUser(name);
+  STATE.users[user.id] = user;
+  STATE.currentUserId = user.id;
+  STATE.analysis = null;
+  nodes.newUserName.value = "";
+  saveState();
+  renderAll();
+  addChatMessage("Sistema", `Se creó el usuario ${name}.`, "system");
+}
+
+function switchUser(userId) {
+  if (!STATE.users[userId]) return;
+  STATE.currentUserId = userId;
+  STATE.analysis = STATE.users[userId].analysis || null;
+  saveState();
+  renderAll();
+}
+
+function setTheme(theme) {
+  STATE.theme = theme;
+  document.body.classList.remove("theme-light", "theme-dark");
+  document.body.classList.add(`theme-${theme}`);
+  nodes.themeToggle.textContent = theme === "dark" ? "Modo claro" : "Modo oscuro";
+  saveState();
+}
+
+function renderUserSelect() {
+  const userEntries = Object.values(STATE.users);
+  nodes.userSelect.innerHTML = userEntries
+    .map((user) => `<option value="${user.id}">${escapeHtml(user.name)}</option>`)
+    .join("");
+  nodes.userSelect.value = STATE.currentUserId || userEntries[0]?.id || "";
+}
+
+function renderCoverageList() {
+  nodes.coverageList.innerHTML = QUESTIONS.map((question) => {
+    const complete = isQuestionComplete(question);
+    return `
+      <li class="${complete ? "done" : ""}">
+        <div>
+          <strong>${escapeHtml(labelForQuestion(question.id))}</strong>
+          <span>${complete ? "Recopilado" : "Falta este dato"}</span>
+        </div>
+      </li>
+    `;
+  }).join("");
+}
+
+function labelForQuestion(id) {
+  const map = {
+    capitalDisponible: "Capital disponible",
+    monedaBase: "Moneda base",
+    residenciaFiscal: "Residencia fiscal argentina",
+    ingresosMensuales: "Ingresos mensuales",
+    ahorroMensual: "Ahorro mensual",
+    patrimonioTotal: "Patrimonio total",
+    inversionesActuales: "Inversiones actuales",
+    horizonteTemporal: "Horizonte temporal",
+    toleranciaRiesgo: "Tolerancia al riesgo",
+    objetivosFinancieros: "Objetivo principal y prioridad",
+    restricciones: "Restricciones",
+    experienciaPrevias: "Experiencia previa",
+  };
+  return map[id] || id;
+}
+
+function renderContextGrid() {
+  const cards = [
+    {
+      title: "Argentina: inflación y FX",
+      value: MACRO_SNAPSHOT.argentina.inflation,
+      note: MACRO_SNAPSHOT.argentina.fx,
+    },
+    {
+      title: "Argentina: riesgo país y regulación",
+      value: MACRO_SNAPSHOT.argentina.countryRisk,
+      note: `${MACRO_SNAPSHOT.argentina.fiscal} ${MACRO_SNAPSHOT.argentina.regulation}`,
+    },
+    {
+      title: "Global: ciclo y tasas",
+      value: MACRO_SNAPSHOT.global.cycle,
+      note: `${MACRO_SNAPSHOT.global.rates} ${MACRO_SNAPSHOT.unitedStates.fed}`,
+    },
+    {
+      title: "Global: flujos y tecnología",
+      value: MACRO_SNAPSHOT.global.flows,
+      note: MACRO_SNAPSHOT.global.tech,
+    },
+    {
+      title: "EE. UU.: inflación y empleo",
+      value: MACRO_SNAPSHOT.unitedStates.inflation,
+      note: `${MACRO_SNAPSHOT.unitedStates.labor} ${MACRO_SNAPSHOT.unitedStates.growth}`,
+    },
+  ];
+
+  nodes.contextGrid.innerHTML = cards
+    .map(
+      (card) => `
+        <article class="context-card">
+          <strong>${escapeHtml(card.title)}</strong>
+          <p>${escapeHtml(card.value)}</p>
+          <small>${escapeHtml(card.note)}</small>
+        </article>
+      `
+    )
+    .join("");
+}
+
+function renderChat() {
+  const messages = activeUser().chat;
+  if (!messages.length) {
+    nodes.chatLog.innerHTML = `
+      <div class="chat-item">
+        <strong>Memoria vacía</strong>
+        <small>Acá van a quedar tus notas, extractos, cambios de capital y comandos.</small>
+      </div>
+    `;
+    return;
+  }
+
+  nodes.chatLog.innerHTML = messages
+    .slice(-12)
+    .reverse()
+    .map(
+      (message) => `
+        <div class="chat-item">
+          <strong>${escapeHtml(message.author)}</strong>
+          <div>${escapeHtml(message.text)}</div>
+          <small>${formatDate(message.at)}</small>
+        </div>
+      `
+    )
+    .join("");
+}
+
+function renderStatic() {
+  const user = activeUser();
+  renderLivePanels();
+  nodes.questionCounter.textContent = `Pregunta ${currentQuestionIndex() + 1} de ${QUESTIONS.length}`;
+  nodes.questionTag.textContent = "Obligatoria";
+  const question = QUESTIONS[currentQuestionIndex()];
+  nodes.questionTitle.textContent = question.title;
+  nodes.questionHelp.textContent = question.help;
+  nodes.backBtn.disabled = currentQuestionIndex() === 0;
+  nodes.nextBtn.textContent = currentQuestionIndex() === QUESTIONS.length - 1 ? "Analizar" : "Siguiente";
+  renderQuestionInput(question);
+  renderCoverageList();
+  renderContextGrid();
+  renderChat();
+  renderAnalysisEmpty();
+}
+
+function renderLivePanels() {
+  const user = activeUser();
+  const completion = completedQuestionsCount();
+  nodes.completionLabel.textContent = `${completion} de ${QUESTIONS.length}`;
+  nodes.progressFill.style.width = `${Math.round((completion / QUESTIONS.length) * 100)}%`;
+  nodes.progressText.textContent = `${Math.round((completion / QUESTIONS.length) * 100)}%`;
+  nodes.profileLabel.textContent = profileLabel();
+  nodes.capitalLabel.textContent = formatMoney(user.answers.capitalDisponible);
+  nodes.historyLabel.textContent = `${user.history.length} registros`;
+  renderCoverageList();
+  renderContextGrid();
+  renderChat();
+  renderAnalysisEmpty();
+}
+
+function renderAnalysisEmpty() {
+  if (STATE.analysis) {
+    nodes.analysisEmpty.classList.add("hidden");
+    return;
+  }
+  nodes.analysisEmpty.classList.remove("hidden");
+  nodes.analysisEmpty.textContent = "Completa la entrevista para generar la cartera, guardar la propuesta y registrar si fue tomada o no.";
+}
+
 function renderQuestionInput(question) {
-  const existing = state.answers[question.id];
+  const user = activeUser();
+  const existing = user.answers[question.id];
+  nodes.questionInput.innerHTML = "";
+
   if (question.type === "select") {
     const select = document.createElement("select");
-    select.innerHTML = ["<option value=''>Seleccioná una opción</option>", ...question.options.map((option) => `<option value="${option}">${option}</option>`)].join("");
-    select.value = Array.isArray(existing) ? existing[0] ?? "" : existing ?? "";
+    select.innerHTML = [`<option value="">Seleccioná una opción</option>`, ...question.options.map((option) => `<option value="${escapeAttribute(option)}">${escapeHtml(option)}</option>`)].join("");
+    select.value = existing ?? "";
     select.addEventListener("change", () => {
-      state.answers[question.id] = select.value;
-      state.analysisBuilt = false;
-      saveState();
-      renderQuickStatus();
+      setAnswer(question.id, select.value);
+      if (question.id === "residenciaFiscal" && select.value === "No") {
+        addChatMessage("Sistema", "Esta versión está limitada a residentes fiscales argentinos.", "warning");
+      }
     });
     nodes.questionInput.appendChild(select);
     return;
   }
 
+  if (question.type === "money") {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.step = "any";
+    input.min = "0";
+    input.placeholder = question.placeholder;
+    input.value = existing ?? "";
+    input.addEventListener("input", () => setAnswer(question.id, input.valueAsNumber));
+    nodes.questionInput.appendChild(input);
+    return;
+  }
+
+  if (question.type === "textarea") {
+    const textarea = document.createElement("textarea");
+    textarea.placeholder = question.placeholder;
+    textarea.value = existing ?? "";
+    textarea.addEventListener("input", () => setAnswer(question.id, textarea.value));
+    nodes.questionInput.appendChild(textarea);
+    return;
+  }
+
   if (question.type === "multi") {
-    const container = document.createElement("div");
-    container.className = "multi-shell";
-    const chips = document.createElement("div");
-    chips.className = "choice-grid";
+    const wrapper = document.createElement("div");
+    wrapper.className = "multi-shell";
+    const chipGrid = document.createElement("div");
+    chipGrid.className = "choice-grid";
     const selected = Array.isArray(existing) ? existing : [];
     question.options.forEach((option) => {
       const button = document.createElement("button");
@@ -498,489 +872,629 @@ function renderQuestionInput(question) {
       button.textContent = option;
       button.addEventListener("click", () => {
         const next = selected.includes(option) ? selected.filter((item) => item !== option) : [...selected, option];
-        state.answers[question.id] = next;
-        state.analysisBuilt = false;
-        saveState();
-        render();
+        setAnswer(question.id, next, { rerender: true });
       });
-      chips.appendChild(button);
+      chipGrid.appendChild(button);
     });
-    const text = document.createElement("textarea");
-    text.placeholder = "Si tenés otra restricción, escribila acá";
-    text.value = existing && !Array.isArray(existing) ? existing : "";
-    text.addEventListener("input", () => {
-      const chipsValue = Array.isArray(state.answers[question.id]) ? state.answers[question.id] : [];
-      state.answers[`${question.id}Detalle`] = text.value;
-      state.answers[question.id] = chipsValue;
-      state.analysisBuilt = false;
-      saveState();
-    });
-    container.appendChild(chips);
-    container.appendChild(text);
-    nodes.questionInput.appendChild(container);
+    const detail = document.createElement("textarea");
+    detail.placeholder = "Si querés sumar otra restricción, escribila acá";
+    detail.value = user.answers[`${question.id}Detalle`] || "";
+    detail.addEventListener("input", () => setAnswer(`${question.id}Detalle`, detail.value));
+    wrapper.appendChild(chipGrid);
+    wrapper.appendChild(detail);
+    nodes.questionInput.appendChild(wrapper);
     return;
   }
 
-  const shell = document.createElement("div");
-  shell.className = question.type === "textarea" ? "textarea-shell" : "input-shell";
-  const input = question.type === "textarea" ? document.createElement("textarea") : document.createElement("input");
-  if (question.type === "money" || question.type === "number") {
-    input.type = "number";
-    input.step = "any";
-    if (question.min !== undefined) input.min = question.min;
-    if (question.max !== undefined) input.max = question.max;
-  } else {
-    input.type = "text";
+  if (question.type === "goal") {
+    const wrapper = document.createElement("div");
+    wrapper.className = "goal-shell";
+    const select = document.createElement("select");
+    select.innerHTML = [`<option value="">Elegí el foco principal</option>`, ...question.options.map((option) => `<option value="${escapeAttribute(option)}">${escapeHtml(option)}</option>`)].join("");
+    select.value = existing?.focus || "";
+    select.addEventListener("change", () => {
+      const value = getGoalValue();
+      setAnswer(question.id, { focus: select.value, detail: value.detail || "" }, { rerender: true });
+    });
+    const textarea = document.createElement("textarea");
+    textarea.placeholder = question.placeholder;
+    textarea.value = existing?.detail || "";
+    textarea.addEventListener("input", () => {
+      const value = getGoalValue();
+      setAnswer(question.id, { focus: value.focus || "", detail: textarea.value });
+    });
+    wrapper.appendChild(select);
+    wrapper.appendChild(textarea);
+    nodes.questionInput.appendChild(wrapper);
   }
-  input.placeholder = question.placeholder || "";
-  input.value = existing ?? "";
-  input.addEventListener("input", () => {
-    state.answers[question.id] = input.type === "number" ? input.valueAsNumber : input.value;
-    state.analysisBuilt = false;
-    saveState();
-    renderQuickStatus();
-  });
-  shell.appendChild(input);
-  nodes.questionInput.appendChild(shell);
-}
-
-function renderCoverageList() {
-  const complete = coverageCount();
-  nodes.coverageList.innerHTML = coverageRules
-    .map(([field, label]) => {
-      const done = Boolean(state.answers[field]);
-      return `<li class="${done ? "done" : ""}"><div><strong>${label}</strong><span>${done ? "Recopilado" : "Falta este dato"}</span></div></li>`;
-    })
-    .join("");
-}
-
-function renderQuickStatus() {
-  nodes.profileLabel.textContent = profileLabel();
-  nodes.capitalLabel.textContent = formatMoney(state.answers.capitalDisponible);
-  nodes.horizonLabel.textContent = state.answers.horizonteTemporal || "Pendiente";
-  nodes.hiddenRiskLabel.textContent = hiddenRiskLabel();
-}
-
-function profileLabel() {
-  const risk = state.answers.toleranciaRiesgo;
-  const horizon = state.answers.horizonteTemporal;
-  const liquidity = normalizeText(state.answers.necesidadesLiquidez);
-  const age = Number(state.answers.edad || 0);
-  let score = 0;
-
-  if (risk === "Muy baja") score -= 3;
-  if (risk === "Baja") score -= 1;
-  if (risk === "Alta") score += 2;
-  if (risk === "Muy alta") score += 3;
-  if (horizon === "Más de 5 años") score += 2;
-  if (horizon === "Menos de 1 año") score -= 3;
-  if (liquidity.includes("emergencia") || liquidity.includes("corto plazo")) score -= 2;
-  if (age < 30) score += 1;
-  if (age > 55) score -= 1;
-
-  if (score <= -3) return "Conservador extremo";
-  if (score <= -1) return "Conservador";
-  if (score <= 1) return "Balanceado";
-  if (score <= 3) return "Crecimiento";
-  return "Agresivo";
-}
-
-function hiddenRiskLabel() {
-  const risks = [];
-  const residency = normalizeText(state.answers.residenciaFiscal);
-  const horizon = state.answers.horizonteTemporal;
-  const liquidity = normalizeText(state.answers.necesidadesLiquidez);
-  const countryRisk = residency.includes("argentina") || residency.includes("arg") ? "alto" : "moderado";
-  if (countryRisk === "alto") risks.push("Riesgo país y cambiario relevantes");
-  if (horizon === "Menos de 1 año") risks.push("Mala combinación entre horizonte corto y activos volátiles");
-  if (liquidity.includes("gastos") || liquidity.includes("emergencia")) risks.push("Liquidez operativa subestimada");
-  if (Number(state.answers.ahorroMensual || 0) / Math.max(Number(state.answers.ingresosMensuales || 1), 1) < 0.1) {
-    risks.push("Capacidad de ahorro limitada frente a objetivos ambiciosos");
-  }
-  return risks.length ? risks[0] : "Sin banderas rojas obvias";
-}
-
-function fieldValue(field) {
-  const value = state.answers[field];
-  if (Array.isArray(value)) {
-    const extra = state.answers[`${field}Detalle`];
-    return [...value, extra].filter(Boolean).join(", ");
-  }
-  return value;
 }
 
 function validateCurrentQuestion(question) {
-  const value = fieldValue(question.id);
-  if (!value && value !== 0) return false;
-  if (question.type === "number" || question.type === "money") {
-    const numeric = Number(value);
-    if (!Number.isFinite(numeric) || numeric <= 0) return false;
-  }
-  if (question.id === "edad") {
-    const age = Number(value);
-    if (!Number.isFinite(age) || age < 18 || age > 100) return false;
-  }
-  if (question.type === "multi") {
-    const selected = Array.isArray(state.answers[question.id]) ? state.answers[question.id] : [];
-    const detail = String(state.answers[`${question.id}Detalle`] || "").trim();
-    if (!selected.length && !detail) return false;
-  }
+  if (!isQuestionComplete(question)) return false;
+  if (question.id === "residenciaFiscal" && normalize(getAnswer(question.id)) !== "sí") return false;
   return true;
 }
 
 function nextQuestion() {
-  const question = currentQuestion();
+  const question = QUESTIONS[currentQuestionIndex()];
   if (!validateCurrentQuestion(question)) {
-    alert("Completá esta respuesta antes de avanzar.");
+    addChatMessage("Sistema", `Falta completar: ${labelForQuestion(question.id)}.`, "warning");
     return;
   }
-  if (state.currentIndex < questions.length - 1) {
-    state.currentIndex += 1;
-    saveState();
-    render();
+
+  if (currentQuestionIndex() < QUESTIONS.length - 1) {
+    setCurrentQuestionIndex(currentQuestionIndex() + 1);
+    renderStatic();
     return;
   }
+
   buildAnalysis();
 }
 
 function previousQuestion() {
-  if (state.currentIndex > 0) {
-    state.currentIndex -= 1;
-    render();
+  if (currentQuestionIndex() === 0) return;
+  setCurrentQuestionIndex(currentQuestionIndex() - 1);
+  renderStatic();
+}
+
+function applyExampleProfile() {
+  const user = activeUser();
+  user.answers = {
+    capitalDisponible: 50000,
+    monedaBase: "ARS",
+    residenciaFiscal: "Sí",
+    ingresosMensuales: 8500000,
+    ahorroMensual: 1800000,
+    patrimonioTotal: 42000000,
+    inversionesActuales: "Caución, CEDEARs de calidad, algo de dólar MEP y un FCI money market.",
+    horizonteTemporal: "Mediano plazo",
+    toleranciaRiesgo: "Medio",
+    objetivosFinancieros: {
+      focus: "Mixto",
+      detail: "Preservar poder de compra, sumar renta y mantener cobertura cambiaria.",
+    },
+    restricciones: ["Sin bancos"],
+    experienciaPrevias: "Intermedia",
+  };
+  user.currentQuestionIndex = QUESTIONS.length - 1;
+  user.updatedAt = new Date().toISOString();
+  user.chat.push({
+    author: "Sistema",
+    text: "Se cargó un ejemplo de entrevista completa para probar el scoring y la cartera.",
+    kind: "system",
+    at: new Date().toISOString(),
+  });
+  saveState();
+  renderAll();
+}
+
+function clearCurrentUser() {
+  const user = activeUser();
+  user.answers = {};
+  user.chat.push({
+    author: "Sistema",
+    text: "Se limpió la entrevista actual.",
+    kind: "system",
+    at: new Date().toISOString(),
+  });
+  user.currentQuestionIndex = 0;
+  STATE.analysis = null;
+  user.analysis = null;
+  saveState();
+  renderAll();
+}
+
+function saveInterviewSnapshot(status = "propuesta") {
+  const user = activeUser();
+  const snapshot = {
+    id: `analysis_${Date.now()}`,
+    at: new Date().toISOString(),
+    status,
+    profile: profileLabel(),
+    capitalDisponible: Number(getAnswer("capitalDisponible") || 0),
+    portfolio: STATE.analysis?.portfolio || [],
+    summary: STATE.analysis?.summary || null,
+    accepted: status === "tomada",
+    answers: structuredClone(user.answers),
+  };
+  user.history.unshift(snapshot);
+  user.history = user.history.slice(0, 20);
+  user.updatedAt = new Date().toISOString();
+  user.analysis = snapshot;
+  STATE.analysis = snapshot;
+  saveState();
+  renderAll();
+  addChatMessage("Sistema", `Se guardó la entrevista como ${status}.`, "system");
+}
+
+function parseChatCommand(text) {
+  const normalized = text.trim();
+  const lower = normalize(normalized);
+
+  const capitalSet = lower.match(/^capital\s+([0-9.,]+)/i) || lower.match(/^nuevo capital\s+([0-9.,]+)/i);
+  if (capitalSet) {
+    const amount = parseMoney(capitalSet[1]);
+    if (amount !== null) {
+      setAnswer("capitalDisponible", amount);
+      return `Capital actualizado a ${formatMoney(amount)}.`;
+    }
   }
+
+  const capitalAdd = lower.match(/^agregar capital\s+([0-9.,]+)/i) || lower.match(/^sumar capital\s+([0-9.,]+)/i);
+  if (capitalAdd) {
+    const amount = parseMoney(capitalAdd[1]);
+    if (amount !== null) {
+      const current = Number(getAnswer("capitalDisponible") || 0);
+      const next = current + amount;
+      setAnswer("capitalDisponible", next);
+      return `Capital incrementado en ${formatMoney(amount)}. Nuevo total: ${formatMoney(next)}.`;
+    }
+  }
+
+  const horizonMatch = lower.match(/^horizonte\s+(.+)$/i);
+  if (horizonMatch) {
+    const horizonText = normalized.split(/\s+/).slice(1).join(" ");
+    setAnswer("horizonteTemporal", horizonText);
+    return `Horizonte actualizado a ${horizonText}.`;
+  }
+
+  const riskMatch = lower.match(/^riesgo\s+(.+)$/i);
+  if (riskMatch) {
+    const riskText = normalized.split(/\s+/).slice(1).join(" ");
+    setAnswer("toleranciaRiesgo", riskText);
+    return `Tolerancia al riesgo actualizada a ${riskText}.`;
+  }
+
+  const goalMatch = lower.match(/^objetivo\s+(.+)$/i);
+  if (goalMatch) {
+    const goalText = normalized.replace(/^objetivo\s+/i, "");
+    const focus = goalText.toLowerCase().includes("renta")
+      ? "Generar renta"
+      : goalText.toLowerCase().includes("preserv")
+        ? "Preservar capital"
+        : goalText.toLowerCase().includes("crecer")
+          ? "Crecer capital"
+          : "Mixto";
+    setAnswer("objetivosFinancieros", { focus, detail: goalText });
+    return `Objetivo guardado como ${focus}.`;
+  }
+
+  return normalized;
 }
 
-function fieldMissing(field) {
-  return !state.answers[field] && state.answers[field] !== 0;
-}
-
-function completenessReport() {
-  return mandatoryFields.filter(fieldMissing);
+function sendChatMessage() {
+  const raw = nodes.chatInput.value.trim();
+  if (!raw) return;
+  const systemResponse = parseChatCommand(raw);
+  addChatMessage(activeUser().name, raw, "user");
+  if (systemResponse && systemResponse !== raw) {
+    addChatMessage("Sistema", systemResponse, "system");
+  } else {
+    addChatMessage("Sistema", "Nota registrada en la memoria local.", "system");
+  }
+  nodes.chatInput.value = "";
+  renderStatic();
 }
 
 function buildAnalysis() {
-  const missing = completenessReport();
+  const residency = normalize(getAnswer("residenciaFiscal"));
+  if (residency !== "sí") {
+    nodes.analysisEmpty.classList.remove("hidden");
+    nodes.analysisEmpty.textContent = "Esta versión está limitada a residentes fiscales argentinos. No se generó cartera.";
+    STATE.analysis = null;
+    saveState();
+    addChatMessage("Sistema", "La entrevista no cumple la condición de residencia argentina.", "warning");
+    return;
+  }
+
+  const missing = QUESTIONS.filter((question) => !isQuestionComplete(question));
   if (missing.length) {
-    const label = missing.map((field) => coverageRules.find(([key]) => key === field)?.[1] || field).join(", ");
-    alert(`Todavía faltan datos obligatorios: ${label}`);
+    addChatMessage("Sistema", `Faltan respuestas obligatorias: ${missing.map((item) => labelForQuestion(item.id)).join(", ")}.`, "warning");
     return;
   }
 
   const profile = profileLabel();
+  const risk = profileScore();
   const macro = evaluateMacro();
-  const scores = scoreAssets();
-  const portfolio = buildPortfolio(scores, profile);
-  const risk = evaluateRisk(portfolio);
-  const scenarios = buildScenarios(portfolio, macro, profile);
-  const recommendations = buildRecommendations(portfolio, risk, macro);
+  const scoredAssets = scoreAssets();
+  const portfolio = buildPortfolio(scoredAssets, profile);
+  const riskReport = buildRiskReport(portfolio);
+  const scenarios = buildScenarios(profile, portfolio);
+  const recommendations = buildRecommendations(portfolio, riskReport);
+  const summary = buildSummary(profile, riskReport, portfolio);
 
-  state.analysisBuilt = true;
+  STATE.analysis = {
+    at: new Date().toISOString(),
+    profile,
+    risk,
+    macro,
+    portfolio,
+    riskReport,
+    scenarios,
+    recommendations,
+    summary,
+  };
+
+  activeUser().analysis = STATE.analysis;
   saveState();
-
-  nodes.analysisEmpty.classList.add("hidden");
-  nodes.analysisOutput.classList.remove("hidden");
-  nodes.analysisOutput.innerHTML = `
-    <section class="card-grid">
-      ${renderSummaryCard(profile, macro, risk)}
-      ${renderTraceCard()}
-    </section>
-    <section class="table-card">
-      <h3>Tabla de cartera propuesta</h3>
-      <div class="table-wrap">
-        ${renderPortfolioTable(portfolio)}
-      </div>
-    </section>
-    <section class="card-grid">
-      ${renderScenarioCard("Escenario pesimista", scenarios.pessimistic)}
-      ${renderScenarioCard("Escenario base", scenarios.base)}
-    </section>
-    <section class="card-grid">
-      ${renderScenarioCard("Escenario optimista", scenarios.optimistic)}
-      ${renderRecommendationsCard(recommendations)}
-    </section>
-  `;
-  renderQuickStatus();
+  renderAnalysis();
+  renderStatic();
+  addChatMessage("Sistema", `Se generó una cartera con perfil ${profile} y riesgo ${riskReport.totalRisk}/100.`, "system");
 }
 
 function evaluateMacro() {
   return {
-    usInflation: macroSnapshot.unitedStates.inflation,
-    usRates: macroSnapshot.unitedStates.rates,
-    usFed: macroSnapshot.unitedStates.fed,
-    usLabor: macroSnapshot.unitedStates.labor,
-    usGrowth: macroSnapshot.unitedStates.growth,
-    usRecession: macroSnapshot.unitedStates.recession,
-    usBonds: macroSnapshot.unitedStates.bonds,
-    usStocks: macroSnapshot.unitedStates.stocks,
-    globalCycle: macroSnapshot.global.cycle,
-    globalCommodities: macroSnapshot.global.commodities,
-    globalGeopolitics: macroSnapshot.global.geopolitics,
-    globalTech: macroSnapshot.global.tech,
-    globalFlows: macroSnapshot.global.flows,
-    arInflation: macroSnapshot.argentina.inflation,
-    arFx: macroSnapshot.argentina.fx,
-    arReserves: macroSnapshot.argentina.reserves,
-    arCountryRisk: macroSnapshot.argentina.countryRisk,
-    arFiscal: macroSnapshot.argentina.fiscal,
-    arMonetary: macroSnapshot.argentina.monetary,
-    arDebt: macroSnapshot.argentina.debt,
-    arRegulation: macroSnapshot.argentina.regulation,
-    arPolitics: macroSnapshot.argentina.politics,
-    arCurrencyRisk: macroSnapshot.argentina.currencyRisk,
-    arCreditRisk: macroSnapshot.argentina.creditRisk,
+    argentina: MACRO_SNAPSHOT.argentina,
+    global: MACRO_SNAPSHOT.global,
+    unitedStates: MACRO_SNAPSHOT.unitedStates,
   };
 }
 
 function scoreAssets() {
+  const horizon = normalize(getAnswer("horizonteTemporal"));
+  const risk = normalize(getAnswer("toleranciaRiesgo"));
+  const goal = getGoalValue();
+  const restrictions = getRestrictions();
+  const residency = normalize(getAnswer("residenciaFiscal"));
   const profile = profileLabel();
-  const horizon = normalizeText(state.answers.horizonteTemporal);
-  const riskTolerance = normalizeText(state.answers.toleranciaRiesgo);
-  const liquidityNeed = normalizeText(state.answers.necesidadesLiquidez);
-  const residency = normalizeText(state.answers.residenciaFiscal);
-  const objective = normalizeText(state.answers.rentaOCapital);
-  const restrictions = new Set([...(state.answers.restricciones || []), normalizeText(state.answers.restriccionesDetalle)]);
-  const needsIncome = objective.includes("renta") || objective.includes("mixto");
-  const needsGrowth = objective.includes("capital") || objective.includes("mixto");
 
-  return assetUniverse.map((asset) => {
-    let score = asset.baseReturn * 0.4 + asset.baseRisk * 0.15 + asset.liquidity * 0.15 + asset.valuation * 0.1 + asset.macroSensitivity * 0.2;
-    let reason = [];
-    let conviction = "Media";
+  return ASSET_UNIVERSE.map((asset) => {
+    let score = asset.quality * 0.36 + asset.expectedReturn * 0.26 + asset.liquidity * 0.14 - asset.risk * 0.15 + asset.localBias * 0.09;
+    const notes = [];
 
-    if (asset.category === "cash" && (liquidityNeed.includes("emergencia") || horizon.includes("menos de 1 año"))) {
-      score += 18;
-      reason.push("protege liquidez de corto plazo");
+    if (profile === "Conservador" || profile === "Defensivo") {
+      if (asset.category === "cash" || asset.category === "bond") score += 14;
+      if (asset.category === "equity" || asset.category === "growth") score -= 10;
     }
-    if (asset.category === "bond" && (profile.includes("Conservador") || horizon.includes("menos de 1 año"))) {
-      score += 14;
-      reason.push("mejora estabilidad relativa");
-    }
-    if (asset.category === "equity" && (profile.includes("Crecimiento") || profile.includes("Agresivo"))) {
-      score += 16;
-      reason.push("aprovecha mayor capacidad de volatilidad");
-    }
-    if (asset.category === "growth" && riskTolerance.includes("alta") && horizon.includes("más de 5")) {
-      score += 18;
-      reason.push("captura crecimiento estructural");
-    }
-    if (asset.category === "argentina_equity" || asset.category === "argentina_credit") {
-      score -= residency.includes("argentina") ? 6 : 18;
-      reason.push("requiere prima elevada por riesgo local");
-    }
-    if (asset.type === "Efectivo" && needsIncome && !liquidityNeed.includes("emergencia")) {
-      score -= 8;
-    }
-    if (asset.type === "Bono soberano" && state.answers.restricciones?.includes("Sin Argentina")) {
-      score -= 100;
-      reason.push("excluido por restricción explícita");
-    }
-    if (asset.asset.includes("Nasdaq") && needsIncome) {
-      score -= 8;
-    }
-    if (asset.type === "Obligación Negociable" && residency.includes("argentina")) {
-      score += 6;
-      reason.push("puede ser más defendible que soberano si la estructura es sana");
-    }
-    if (asset.type === "CEDEARs" && residency.includes("argentina")) {
-      score += 10;
-      reason.push("cobertura parcial en moneda dura y acceso local");
-    }
-    if (asset.category === "cash" && needsGrowth) {
-      score -= 10;
-    }
-    if (asset.category === "equity" && needsIncome) {
-      score += 2;
-    }
-    if (asset.category === "bond" && needsIncome) {
-      score += 10;
-      reason.push("apoya flujo de caja");
-    }
-    if (asset.liquidity > 95) score += 4;
 
-    if (score >= 78) conviction = "Alta";
-    if (score < 58) conviction = "Baja";
+    if (profile === "Crecimiento" || profile === "Agresivo") {
+      if (asset.category === "equity" || asset.category === "growth") score += 12;
+      if (asset.category === "cash") score -= 8;
+    }
+
+    if (horizon.includes("corto")) {
+      if (asset.duration <= 2) score += 16;
+      if (asset.duration >= 4) score -= 12;
+    } else if (horizon.includes("mediano")) {
+      if (asset.duration >= 2 && asset.duration <= 4) score += 10;
+    } else if (horizon.includes("largo")) {
+      if (asset.category === "equity" || asset.category === "growth") score += 16;
+      if (asset.category === "cash") score -= 6;
+    }
+
+    const riskScore = riskToIndex(risk);
+    if (riskScore <= 1) {
+      if (asset.risk <= 25) score += 12;
+      if (asset.risk >= 60) score -= 15;
+    } else if (riskScore === 2) {
+      if (asset.risk <= 45) score += 10;
+      if (asset.risk >= 75) score -= 12;
+    } else {
+      if (asset.risk >= 50) score += 10;
+    }
+
+    if (goal.focus === "Preservar capital") {
+      if (asset.category === "cash" || asset.category === "bond") score += 14;
+      if (asset.category === "equity" || asset.category === "growth") score -= 12;
+    }
+    if (goal.focus === "Generar renta") {
+      if (asset.category === "bond") score += 16;
+      if (asset.id === "fci_money_market_ars" || asset.id === "caucion_lecap") score += 10;
+      if (asset.category === "growth") score -= 10;
+    }
+    if (goal.focus === "Crecer capital") {
+      if (asset.category === "equity" || asset.category === "growth") score += 18;
+      if (asset.category === "cash") score -= 8;
+    }
+    if (goal.focus === "Mixto") {
+      if (asset.category === "cash") score += 6;
+      if (asset.category === "bond") score += 10;
+      if (asset.category === "equity" || asset.category === "growth") score += 6;
+    }
+
+    if (residency === "sí" && asset.country === "Argentina") score += 5;
+    if (residency === "sí" && asset.dollarized) score += 4;
+
+    applyRestrictionPenalty(asset, restrictions).forEach((note) => {
+      score += note.delta;
+      if (note.message) notes.push(note.message);
+    });
+
+    if (asset.id === "bono_soberano" && riskScore <= 2) score -= 20;
+    if (asset.id === "acciones_argentinas" && (profile === "Conservador" || profile === "Defensivo")) score -= 18;
+    if (asset.id === "cedear_nasdaq" && riskScore <= 1) score -= 10;
+
+    if (notes.length === 0) notes.push(asset.thesis);
+
+    const normalizedScore = clamp(Math.round(score), 0, 100);
 
     return {
       ...asset,
-      score: clamp(Math.round(score), 0, 100),
-      conviction,
-      risk: riskLabel(asset),
-      reason: reason.length ? reason.join("; ") : asset.thesis,
+      score: normalizedScore,
+      conviction: scoreToConviction(normalizedScore),
+      riskLabel: riskLabel(asset.risk),
+      thesisNote: notes[0],
     };
   })
     .filter((asset) => asset.score > 0)
     .sort((a, b) => b.score - a.score);
 }
 
-function riskLabel(asset) {
-  if (asset.baseRisk >= 80) return "Muy alto";
-  if (asset.baseRisk >= 60) return "Alto";
-  if (asset.baseRisk >= 35) return "Medio";
-  return "Bajo";
+function applyRestrictionPenalty(asset, restrictions) {
+  const penalties = [];
+  const has = (word) => restrictions.some((item) => item.includes(word));
+
+  if (has("sin bancos") && asset.sector === "credito" && asset.id !== "bono_dollar_linked") {
+    penalties.push({ delta: -24, message: "Penalizado por restricción sectorial bancaria/credito." });
+  }
+  if (has("sin energía") && normalize(asset.asset).includes("energia")) {
+    penalties.push({ delta: -30, message: "Penalizado por restricción energética." });
+  }
+  if (has("sin soberanos") && asset.category === "sovereign") {
+    penalties.push({ delta: -100, message: "Excluido por restricción contra soberanos." });
+  }
+  if (has("sin cedears") && asset.type === "CEDEAR") {
+    penalties.push({ delta: -100, message: "Excluido por restricción contra CEDEARs." });
+  }
+  if (has("solo pesos") && asset.dollarized) {
+    penalties.push({ delta: -60, message: "Descontado por preferencia contra cobertura en dólares." });
+  }
+  if (has("solo cobertura en dólares") && !asset.dollarized) {
+    penalties.push({ delta: -30, message: "Descontado por no aportar cobertura en dólares." });
+  }
+
+  return penalties;
 }
 
-function buildPortfolio(scores, profile) {
-  const maxItems = profile.includes("Conservador") ? 5 : profile.includes("Agresivo") ? 7 : 6;
-  const selected = scores.slice(0, maxItems);
-  const totalScore = selected.reduce((sum, item) => sum + item.score, 0) || 1;
-  const capital = Number(state.answers.capitalDisponible || 0);
-  let remainder = 100;
+function riskToIndex(value) {
+  const map = {
+    "bajo": 0,
+    "bajo-medio": 1,
+    "medio": 2,
+    "medio-alto": 3,
+    "alto": 4,
+  };
+  return map[normalize(value)] ?? 2;
+}
 
-  return selected.map((asset, index) => {
-    let weight = Math.round((asset.score / totalScore) * 100);
+function riskLabel(value) {
+  if (value <= 20) return "Bajo";
+  if (value <= 40) return "Medio";
+  if (value <= 65) return "Alto";
+  return "Muy alto";
+}
+
+function scoreToConviction(score) {
+  if (score >= 76) return "Alta";
+  if (score >= 56) return "Media";
+  return "Baja";
+}
+
+function buildPortfolio(scoredAssets, profile) {
+  const slots = profile === "Conservador" || profile === "Defensivo" ? 5 : 6;
+  const selected = scoredAssets.slice(0, slots);
+  const total = selected.reduce((sum, item) => sum + item.score, 0) || 1;
+  const capital = Number(getAnswer("capitalDisponible") || 0);
+
+  let remainder = 100;
+  const portfolio = selected.map((item, index) => {
+    let weight = Math.max(1, Math.round((item.score / total) * 100));
     if (index === selected.length - 1) weight = remainder;
     remainder -= weight;
     const amount = Math.round((capital * weight) / 100);
     return {
-      ...asset,
-      weight: Math.max(weight, 0),
+      ...item,
+      weight,
       amount,
     };
-  }).filter((asset) => asset.weight > 0);
+  });
+
+  if (portfolio.every((item) => item.category !== "cash") && profile !== "Agresivo") {
+    const cashCandidate = scoredAssets.find((item) => item.category === "cash");
+    if (cashCandidate) {
+      const cashWeight = profile === "Conservador" ? 20 : 12;
+      portfolio.push({
+        ...cashCandidate,
+        weight: cashWeight,
+        amount: Math.round((capital * cashWeight) / 100),
+      });
+    }
+  }
+
+  return normalizePortfolio(portfolio, capital);
 }
 
-function evaluateRisk(portfolio) {
-  const total = portfolio.length || 1;
-  const argentinaExposure = portfolio.filter((asset) => asset.country === "Argentina").reduce((sum, asset) => sum + asset.weight, 0);
-  const usExposure = portfolio.filter((asset) => asset.country === "EE. UU.").reduce((sum, asset) => sum + asset.weight, 0);
-  const cashExposure = portfolio.filter((asset) => asset.category === "cash").reduce((sum, asset) => sum + asset.weight, 0);
-  const bondExposure = portfolio.filter((asset) => asset.category === "bond").reduce((sum, asset) => sum + asset.weight, 0);
-  const equityExposure = portfolio.filter((asset) => asset.category === "equity" || asset.category === "growth").reduce((sum, asset) => sum + asset.weight, 0);
-  const avgRisk = portfolio.reduce((sum, asset) => sum + asset.baseRisk * asset.weight, 0) / 100;
+function normalizePortfolio(portfolio, capital) {
+  const total = portfolio.reduce((sum, item) => sum + item.weight, 0) || 1;
+  return portfolio
+    .map((item, index) => {
+      const weight = index === portfolio.length - 1 ? 100 - portfolio.slice(0, -1).reduce((sum, row) => sum + row.weight, 0) : Math.round((item.weight / total) * 100);
+      return {
+        ...item,
+        weight,
+        amount: Math.round((capital * weight) / 100),
+      };
+    })
+    .filter((item) => item.weight > 0)
+    .sort((a, b) => b.weight - a.weight);
+}
+
+function buildRiskReport(portfolio) {
+  const totalRisk = Math.round(portfolio.reduce((sum, item) => sum + item.risk * item.weight, 0) / 100);
+  const localExposure = portfolio.filter((item) => item.country === "Argentina").reduce((sum, item) => sum + item.weight, 0);
+  const globalExposure = portfolio.filter((item) => item.country === "Global").reduce((sum, item) => sum + item.weight, 0);
+  const dollarizedExposure = portfolio.filter((item) => item.dollarized).reduce((sum, item) => sum + item.weight, 0);
+  const cashExposure = portfolio.filter((item) => item.category === "cash").reduce((sum, item) => sum + item.weight, 0);
+  const equityExposure = portfolio.filter((item) => item.category === "equity" || item.category === "growth").reduce((sum, item) => sum + item.weight, 0);
+  const sovereignExposure = portfolio.filter((item) => item.category === "sovereign").reduce((sum, item) => sum + item.weight, 0);
+
+  const warnings = [];
+  if (localExposure > 45) warnings.push("Exposición local alta; chequear si el riesgo país está bien remunerado.");
+  if (dollarizedExposure < 35) warnings.push("Cobertura en dólares baja para un contexto argentino.");
+  if (cashExposure < 8 && normalize(getAnswer("horizonteTemporal")).includes("corto")) warnings.push("Liquidez insuficiente para horizonte corto.");
+  if (equityExposure > 70 && riskToIndex(getAnswer("toleranciaRiesgo")) <= 1) warnings.push("Demasiada beta para tu tolerancia declarada.");
+  if (sovereignExposure > 15) warnings.push("Soberanos argentinos demasiado pesados para una tesis defensiva.");
 
   return {
-    totalRisk: Math.round(avgRisk),
-    argentinaExposure: Math.round(argentinaExposure),
-    usExposure: Math.round(usExposure),
-    cashExposure: Math.round(cashExposure),
-    bondExposure: Math.round(bondExposure),
-    equityExposure: Math.round(equityExposure),
-    vulnerability: assessVulnerability({ argentinaExposure, usExposure, cashExposure, bondExposure, equityExposure, avgRisk }),
+    totalRisk,
+    localExposure,
+    globalExposure,
+    dollarizedExposure,
+    cashExposure,
+    equityExposure,
+    sovereignExposure,
+    warning: warnings[0] || "Sin vulnerabilidades severas. Revisar de todos modos la concentración y el contexto diario.",
   };
 }
 
-function assessVulnerability(risk) {
-  const concerns = [];
-  if (risk.argentinaExposure > 25) concerns.push("Exposición local elevada frente a riesgo país");
-  if (risk.cashExposure < 8 && normalizeText(state.answers.necesidadesLiquidez).includes("emergencia")) concerns.push("Liquidez insuficiente para shocks de corto plazo");
-  if (risk.equityExposure > 75 && normalizeText(state.answers.toleranciaRiesgo).includes("baja")) concerns.push("La cartera tiene demasiada beta para tu tolerancia");
-  if (risk.bondExposure < 10 && normalizeText(state.answers.rentaOCapital).includes("renta")) concerns.push("La cartera casi no genera renta");
-  if (risk.totalRisk > 65 && state.answers.horizonteTemporal === "Menos de 1 año") concerns.push("Horizonte corto con riesgo excesivo");
-  return concerns[0] || "Sin vulnerabilidades severas; revisar correlaciones y liquidez.";
+function buildScenarios(profile, portfolio) {
+  const dollarized = portfolio.filter((item) => item.dollarized).reduce((sum, item) => sum + item.weight, 0);
+  const local = portfolio.filter((item) => item.country === "Argentina").reduce((sum, item) => sum + item.weight, 0);
+
+  return {
+    pessimistic: {
+      probability: profile === "Conservador" || profile === "Defensivo" ? "25%" : "30%",
+      impact: "Sube la volatilidad local, mejora poco la macro y se castigan los activos más apalancados a beta argentina.",
+      actions: `Subir liquidez, reducir duración y bajar exposición local si el peso argentino supera ${Math.min(local, 30)}%.`,
+    },
+    base: {
+      probability: "50%",
+      impact: "Se mantiene un contexto de trade-offs: cobertura cambiaria, inflación doméstica y tasas todavía relevantes.",
+      actions: "Mantener diversificación, rebalancear ganadores y sostener un núcleo dolarizado sin sobrecargar soberanos.",
+    },
+    optimistic: {
+      probability: profile === "Agresivo" ? "35%" : "25%",
+      impact: "La compresión de spreads y la estabilidad macro mejoran el precio de activos de calidad y CEDEARs.",
+      actions: `Aprovechar para capturar crecimiento, especialmente donde la exposición dolarizada ya ronda ${dollarized}%.`,
+    },
+  };
 }
 
-function buildScenarios(portfolio, macro, profile) {
-  const optimistic = {
-    probability: "25%",
-    impact: "Compresión de tasas, estabilización macro global y mejora de valuaciones en activos de calidad.",
-    actions: "Mantener exposición a calidad, reducir caja táctica y dejar correr activos de crecimiento con disciplina.",
-  };
-  const base = {
-    probability: "50%",
-    impact: "Crecimiento moderado, tasas todavía restrictivas y Argentina con avances intermitentes pero frágiles.",
-    actions: "Mantener diversificación, rebalancear si la exposición argentina supera el umbral deseado y priorizar cobertura de liquidez.",
-  };
-  const pessimistic = {
-    probability: "25%",
-    impact: "Rebrote inflacionario, tasas altas más tiempo, stress en crédito y deterioro de activos locales.",
-    actions: "Subir liquidez, acortar duration, bajar exposición argentina y priorizar instrumentos con alto grado de defensa.",
-  };
-
-  if (profile.includes("Agresivo")) {
-    optimistic.probability = "30%";
-    pessimistic.probability = "20%";
-  }
-  if (normalizeText(state.answers.residenciaFiscal).includes("argentina")) {
-    pessimistic.impact += " En Argentina el riesgo cambiario puede amplificar pérdidas nominales.";
-  }
-
-  return { optimistic, base, pessimistic };
-}
-
-function buildRecommendations(portfolio, risk, macro) {
+function buildRecommendations(portfolio, riskReport) {
   const buy = portfolio.slice(0, 3);
-  const avoid = portfolio.filter((asset) => asset.conviction === "Baja" || asset.risk === "Muy alto").slice(0, 3);
+  const avoid = portfolio.filter((item) => item.conviction === "Baja" || item.risk >= 80).slice(0, 3);
   const hold = portfolio.slice(1, 4);
   const watch = [
-    "Decisión de la FED y cambios en tasas reales",
-    "Inflación y tipo de cambio en Argentina",
-    "Reservas, riesgo país y señales regulatorias locales",
+    "Inflación argentina y brecha cambiaria",
+    "Riesgo país y señales regulatorias locales",
+    "Tasas de la FED y apetito global por duration",
   ];
-  return { buy, avoid, hold, watch };
+
+  return {
+    buy,
+    avoid,
+    hold,
+    watch,
+    issue: riskReport.warning,
+  };
 }
 
-function renderSummaryCard(profile, macro, risk) {
-  const profileSummary = summarizeProfile();
-  const strengths = detectStrengths();
-  const weaknesses = detectWeaknesses();
-  const tags = [
-    `Perfil: ${profile}`,
-    `Riesgo total: ${risk.totalRisk}/100`,
-    `Argentina: ${risk.argentinaExposure}%`,
-    `EE. UU.: ${risk.usExposure}%`,
-  ];
-  return `
-    <article class="summary-card">
-      <h3>1) Resumen del perfil</h3>
-      <p>${profileSummary}</p>
-      <div class="tag-row">${tags.map((tag) => `<span class="tag">${tag}</span>`).join("")}</div>
-      <h3 style="margin-top:16px;">Fortalezas</h3>
-      <p>${strengths}</p>
-      <h3 style="margin-top:16px;">Debilidades y riesgos ocultos</h3>
-      <p>${weaknesses}</p>
-      <h3 style="margin-top:16px;">Implicancias del perfil</h3>
-      <p>
-        El perfil detectado condiciona cuánto riesgo podés tomar sin dañar la permanencia del plan.
-        Si tu horizonte es corto, la primera prioridad es sobrevivir a la volatilidad. Si es largo,
-        la prioridad pasa a capturar crecimiento sin concentrar demasiado.
-      </p>
-    </article>
-  `;
+function buildSummary(profile, riskReport, portfolio) {
+  const goal = getGoalValue();
+  const horizon = getAnswer("horizonteTemporal") || "Pendiente";
+  const risk = getAnswer("toleranciaRiesgo") || "Pendiente";
+  const capital = formatMoney(getAnswer("capitalDisponible"));
+  const objectiveText = [goal.focus, goal.detail].filter(Boolean).join(" — ") || "Pendiente";
+
+  return {
+    profile,
+    capital,
+    horizon,
+    risk,
+    objectiveText,
+    portfolioCount: portfolio.length,
+    riskReport,
+  };
 }
 
-function renderTraceCard() {
-  const report = completenessReport();
-  const missingText = report.length ? report.map((field) => coverageRules.find(([key]) => key === field)?.[1]).join(", ") : "Ninguno";
-  return `
-    <article class="trace-card">
-      <h3>2) Trazabilidad de la decisión</h3>
-      <p>
-        La recomendación está bloqueada hasta que se obtienen los campos obligatorios.
-        Hoy el sistema ya tiene completitud suficiente para producir una cartera y explicar por qué
-        cada activo entra o sale.
-      </p>
-      <div class="tag-row">
-        <span class="tag high">Entrevista completa</span>
-        <span class="tag medium">Macro integrado</span>
-        <span class="tag low">Vacíos: ${missingText}</span>
+function renderAnalysis() {
+  if (!STATE.analysis) {
+    nodes.analysisOutput.innerHTML = "";
+    nodes.analysisOutput.classList.add("hidden");
+    nodes.analysisEmpty.classList.remove("hidden");
+    return;
+  }
+
+  const { summary, portfolio, riskReport, scenarios, recommendations } = STATE.analysis;
+  nodes.analysisEmpty.classList.add("hidden");
+  nodes.analysisOutput.classList.remove("hidden");
+  nodes.analysisOutput.innerHTML = `
+    <section class="card-grid">
+      <article class="summary-card">
+        <h3>Resumen del perfil</h3>
+        <div class="summary-stack">
+          <p>Perfil: <strong>${escapeHtml(summary.profile)}</strong></p>
+          <p>Capital disponible: <strong>${escapeHtml(summary.capital)}</strong></p>
+          <p>Horizonte: <strong>${escapeHtml(summary.horizon)}</strong></p>
+          <p>Tolerancia: <strong>${escapeHtml(summary.risk)}</strong></p>
+          <p>Objetivo: <strong>${escapeHtml(summary.objectiveText)}</strong></p>
+        </div>
+        <div class="tag-row">
+          <span class="tag high">Argentina only</span>
+          <span class="tag medium">IOL universe</span>
+          <span class="tag low">Score ${riskReport.totalRisk}/100</span>
+        </div>
+      </article>
+
+      <article class="trace-card">
+        <h3>Trazabilidad</h3>
+        <p>
+          La cartera se construye con reglas que priorizan horizonte, tolerancia, objetivo y
+          restricciones. Si la residencia no es argentina, la recomendación se bloquea.
+        </p>
+        <div class="meta-list">
+          <div class="meta-pill">Exposición local: ${riskReport.localExposure}%</div>
+          <div class="meta-pill">Exposición global: ${riskReport.globalExposure}%</div>
+          <div class="meta-pill">Cobertura dolarizada: ${riskReport.dollarizedExposure}%</div>
+          <div class="meta-pill">Riesgo oculto: ${escapeHtml(riskReport.warning)}</div>
+        </div>
+      </article>
+    </section>
+
+    <section class="table-card">
+      <h3>Cartera propuesta</h3>
+      <div class="table-wrap">
+        ${renderPortfolioTable(portfolio)}
       </div>
-      <h3 style="margin-top:16px;">Reglas aplicadas</h3>
-      <p>
-        La cartera prioriza capital, horizonte, liquidez, tolerancia al riesgo y cobertura contra
-        el riesgo argentino cuando el usuario reside fiscalmente en Argentina.
-      </p>
-    </article>
+    </section>
+
+    <section class="card-grid">
+      ${renderScenarioCard("Escenario pesimista", scenarios.pessimistic)}
+      ${renderScenarioCard("Escenario base", scenarios.base)}
+    </section>
+
+    <section class="card-grid">
+      ${renderScenarioCard("Escenario optimista", scenarios.optimistic)}
+      ${renderRecommendationsCard(recommendations)}
+    </section>
+
+    <section class="table-card">
+      <h3>Memoria del usuario</h3>
+      ${renderHistoryTable(activeUser().history)}
+    </section>
   `;
+
+  attachAnalysisEvents();
 }
 
 function renderPortfolioTable(portfolio) {
+  if (!portfolio.length) {
+    return `<p>No hay cartera para mostrar.</p>`;
+  }
+
   const rows = portfolio
     .map(
-      (asset) => `
+      (item) => `
         <tr>
-          <td>${asset.asset}</td>
-          <td>${asset.ticker}</td>
-          <td>${asset.type}</td>
-          <td>${asset.country}</td>
-          <td>${asset.weight}%</td>
-          <td>${new Intl.NumberFormat("es-AR", {
-            style: "currency",
-            currency: state.answers.monedaBase || "USD",
-            maximumFractionDigits: 0,
-          }).format(asset.amount)}</td>
-          <td>${asset.risk}</td>
-          <td class="conviction ${normalizeText(asset.conviction)}">${asset.conviction}</td>
-          <td>${asset.reason}</td>
+          <td>${escapeHtml(item.asset)}</td>
+          <td>${escapeHtml(item.ticker)}</td>
+          <td>${escapeHtml(item.type)}</td>
+          <td>${escapeHtml(item.country)}</td>
+          <td>${item.weight}%</td>
+          <td>${moneyFormatter(getAnswer("monedaBase") || "ARS").format(item.amount)}</td>
+          <td>${escapeHtml(item.riskLabel)}</td>
+          <td class="conviction ${normalize(item.conviction)}">${escapeHtml(item.conviction)}</td>
+          <td>${escapeHtml(item.thesisNote)}</td>
         </tr>
       `
     )
@@ -1009,10 +1523,10 @@ function renderPortfolioTable(portfolio) {
 function renderScenarioCard(title, scenario) {
   return `
     <article class="scenario-card">
-      <h3>${title}</h3>
-      <p><strong>Probabilidad:</strong> ${scenario.probability}</p>
-      <p><strong>Impacto:</strong> ${scenario.impact}</p>
-      <p><strong>Acciones recomendadas:</strong> ${scenario.actions}</p>
+      <h3>${escapeHtml(title)}</h3>
+      <p><strong>Probabilidad:</strong> ${escapeHtml(scenario.probability)}</p>
+      <p><strong>Impacto:</strong> ${escapeHtml(scenario.impact)}</p>
+      <p><strong>Acciones recomendadas:</strong> ${escapeHtml(scenario.actions)}</p>
     </article>
   `;
 }
@@ -1021,93 +1535,616 @@ function renderRecommendationsCard(recommendations) {
   return `
     <article class="reco-card">
       <h3>Recomendaciones ejecutivas</h3>
-      <p><strong>Qué comprar hoy:</strong> ${recommendations.buy.map((asset) => asset.ticker).join(", ") || "Nada hasta completar datos"}</p>
-      <p><strong>Qué evitar hoy:</strong> ${recommendations.avoid.map((asset) => asset.ticker).join(", ") || "Nada específico"}</p>
-      <p><strong>Qué vender hoy:</strong> Revisar activos que hoy quedan con convicción baja o que rompen tu tolerancia al riesgo.</p>
-      <p><strong>Qué mantener hoy:</strong> ${recommendations.hold.map((asset) => asset.ticker).join(", ") || "Caja defensiva"}</p>
+      <p><strong>Qué comprar hoy:</strong> ${recommendations.buy.map((item) => item.ticker).join(", ") || "Nada"}</p>
+      <p><strong>Qué evitar hoy:</strong> ${recommendations.avoid.map((item) => item.ticker).join(", ") || "Nada específico"}</p>
+      <p><strong>Qué mantener hoy:</strong> ${recommendations.hold.map((item) => item.ticker).join(", ") || "Caja"}</p>
       <p><strong>Qué vigilar durante los próximos 30 días:</strong> ${recommendations.watch.join("; ")}</p>
-      <p><strong>Evento económico más importante:</strong> La señal de la FED y la trayectoria de inflación local.</p>
-      <p><strong>Próxima fecha de revisión:</strong> 30 días o antes si cambia el contexto de tasas, tipo de cambio o regulación.</p>
+      <p><strong>Vulnerabilidad principal:</strong> ${escapeHtml(recommendations.issue)}</p>
+      <div class="modal-row" style="margin-top: 14px;">
+        <button class="primary" data-decision-status="propuesta" type="button">Guardar como propuesta</button>
+        <button class="secondary" data-decision-status="tomada" type="button">Marcar como tomada</button>
+      </div>
     </article>
   `;
 }
 
-function summarizeProfile() {
-  const capital = formatMoney(state.answers.capitalDisponible);
-  const horizon = state.answers.horizonteTemporal;
-  const risk = state.answers.toleranciaRiesgo;
-  const objective = state.answers.objetivosFinancieros || "";
-  const liquidity = state.answers.necesidadesLiquidez || "";
-  return `Tu patrimonio muestra un capital invertible de ${capital}, con horizonte ${horizon} y tolerancia al riesgo ${risk}. Tus objetivos principales apuntan a ${objective.toLowerCase() || "definir mejor los objetivos"}. La liquidez próxima a resolver es ${liquidity.toLowerCase() || "pendiente de aclaración"}.`;
-}
-
-function detectStrengths() {
-  const strengths = [];
-  if (Number(state.answers.ahorroMensual || 0) > 0) strengths.push("Capacidad de ahorro activa que permite construir cartera por aportes periódicos");
-  if (state.answers.horizonteTemporal !== "Menos de 1 año") strengths.push("Horizonte suficiente para diversificar y absorber volatilidad");
-  if (normalizeText(state.answers.monedaBase).includes("usd")) strengths.push("Base en moneda dura o cercanía conceptual a una moneda fuerte");
-  if (state.answers.experienciaPrevias && state.answers.experienciaPrevias !== "Ninguna") strengths.push("Experiencia previa que puede ayudar con disciplina operativa");
-  return strengths.length ? strengths.join(". ") + "." : "Todavía no aparecen fortalezas operativas claras.";
-}
-
-function detectWeaknesses() {
-  const weaknesses = [];
-  if (normalizeText(state.answers.residenciaFiscal).includes("argentina")) weaknesses.push("Residencia fiscal argentina eleva el peso del riesgo cambiario, político y regulatorio");
-  if (normalizeText(state.answers.toleranciaRiesgo).includes("baja")) weaknesses.push("Tolerancia al riesgo limitada frente a activos volátiles");
-  if (normalizeText(state.answers.necesidadesLiquidez).includes("emergencia")) weaknesses.push("Necesidad de liquidez que obliga a reservar caja defensiva");
-  if (Number(state.answers.ingresosMensuales || 0) && Number(state.answers.ahorroMensual || 0) / Number(state.answers.ingresosMensuales || 1) < 0.15) {
-    weaknesses.push("Ahorro mensual relativamente bajo frente al patrimonio objetivo posible");
+function renderHistoryTable(history) {
+  if (!history.length) {
+    return `<p>No hay decisiones guardadas todavía.</p>`;
   }
-  if (!state.answers.inversionesActuales) weaknesses.push("No se identificó cartera actual, lo que limita el análisis de costos de oportunidad y concentración");
-  return weaknesses.length ? weaknesses.join(". ") + "." : "No hay debilidades obvias, pero conviene validar concentración y liquidez.";
-}
 
-function evaluateMacroText() {
+  const rows = history
+    .slice(0, 8)
+    .map(
+      (record) => `
+        <tr>
+          <td>${formatDate(record.at)}</td>
+          <td>${escapeHtml(record.status)}</td>
+          <td>${escapeHtml(record.profile)}</td>
+          <td>${moneyFormatter(getAnswer("monedaBase") || "ARS").format(record.capitalDisponible || 0)}</td>
+          <td>${record.portfolio?.map((item) => item.ticker).join(", ") || "Sin cartera"}</td>
+          <td>${record.accepted ? "Sí" : "No"}</td>
+        </tr>
+      `
+    )
+    .join("");
+
   return `
-    <ul class="tag-row" style="padding-left:0; list-style:none;">
-      <li class="tag high">EE. UU. - inflación, tasas y FED monitorizados</li>
-      <li class="tag medium">Global - ciclo, commodities, geopolítica y tecnología</li>
-      <li class="tag low">Argentina - riesgo país, cambiario y regulatorio en foco</li>
-    </ul>
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Estado</th>
+          <th>Perfil</th>
+          <th>Capital</th>
+          <th>Cartera</th>
+          <th>Tomada</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
   `;
 }
 
-function buildAnalysisIfPossible() {
-  buildAnalysis();
+function loadSourceConfig() {
+  return {
+    fredApiKey: localStorage.getItem("fredApiKey") || "",
+    bcraBaseUrl: localStorage.getItem("bcraBaseUrl") || "",
+    iolToken: localStorage.getItem("iolToken") || "",
+    comment: localStorage.getItem("sourceComment") || "",
+  };
 }
 
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value));
+function saveSourceConfig(config) {
+  SOURCE_CONFIG.fredApiKey = config.fredApiKey;
+  SOURCE_CONFIG.bcraBaseUrl = config.bcraBaseUrl;
+  SOURCE_CONFIG.iolToken = config.iolToken;
+  SOURCE_CONFIG.comment = config.comment;
+  localStorage.setItem("fredApiKey", SOURCE_CONFIG.fredApiKey);
+  localStorage.setItem("bcraBaseUrl", SOURCE_CONFIG.bcraBaseUrl);
+  localStorage.setItem("iolToken", SOURCE_CONFIG.iolToken);
+  localStorage.setItem("sourceComment", SOURCE_CONFIG.comment);
 }
 
-function attachEvents() {
-  nodes.nextBtn.addEventListener("click", nextQuestion);
-  nodes.backBtn.addEventListener("click", previousQuestion);
-  nodes.startInterviewBtn.addEventListener("click", () => {
-    state.currentIndex = 0;
-    render();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+function renderSourceInputs() {
+  if (nodes.fredApiKeyInput) nodes.fredApiKeyInput.value = SOURCE_CONFIG.fredApiKey;
+  if (nodes.bcraBaseUrlInput) nodes.bcraBaseUrlInput.value = SOURCE_CONFIG.bcraBaseUrl;
+  if (nodes.iolTokenInput) nodes.iolTokenInput.value = SOURCE_CONFIG.iolToken;
+  if (nodes.sourceCommentInput) nodes.sourceCommentInput.value = SOURCE_CONFIG.comment;
+}
+
+function renderCommitteePanel() {
+  if (!nodes.committeeChat) {
+    return;
+  }
+
+  const analysis = STATE.analysis;
+  const marketTone = MARKET_STATE.quotes.mep?.raw && MARKET_STATE.quotes.oficial?.raw
+    ? MARKET_STATE.quotes.mep.raw > MARKET_STATE.quotes.oficial.raw * 1.2
+      ? "Brecha cambiaria todavía exigente."
+      : "Brecha más ordenada para asumir riesgo local."
+    : "Esperando cotizaciones para cerrar la lectura de mercado.";
+
+  const summary = analysis
+    ? `<strong>${escapeHtml(analysis.profile)}</strong><small>${escapeHtml(analysis.summary.objectiveText)} · ${escapeHtml(analysis.riskReport.warning)}</small>`
+    : `<strong>Comité listo</strong><small>Completa la entrevista para que el comité emita un dictamen.</small>`;
+
+  nodes.committeeChat.innerHTML = `
+    <article class="chat-item system">
+      <strong>Lectura del comité</strong>
+      <p>${marketTone}</p>
+    </article>
+    <article class="chat-item system">
+      ${summary}
+    </article>
+    <article class="chat-item system">
+      <strong>Fuentes activas</strong>
+      <p>${Object.entries(MARKET_STATE.sources)
+        .filter(([, value]) => value)
+        .map(([key, value]) => `${escapeHtml(key)}: ${escapeHtml(value)}`)
+        .join(" · ") || "Aún no se ejecutó la carga de datos."}</p>
+    </article>
+  `;
+}
+
+function renderMarketDashboard() {
+  if (nodes.marketLastUpdated) {
+    nodes.marketLastUpdated.textContent = MARKET_STATE.lastUpdated ? `Actualizado ${formatDate(MARKET_STATE.lastUpdated)}` : "Sin actualizar";
+  }
+
+  const quotes = [
+    [nodes.quoteMep, nodes.quoteMepChange, MARKET_STATE.quotes.mep],
+    [nodes.quoteCcl, nodes.quoteCclChange, MARKET_STATE.quotes.ccl],
+    [nodes.quoteOficial, nodes.quoteOficialChange, MARKET_STATE.quotes.oficial],
+    [nodes.quoteRisk, nodes.quoteRiskChange, MARKET_STATE.quotes.risk],
+    [nodes.quoteFed, nodes.quoteFedChange, MARKET_STATE.quotes.fed],
+    [nodes.quoteUs10y, nodes.quoteUs10yChange, MARKET_STATE.quotes.us10y],
+  ];
+
+  quotes.forEach(([valueNode, changeNode, quote]) => {
+    if (!valueNode || !changeNode) {
+      return;
+    }
+    if (!quote) {
+      valueNode.textContent = "--";
+      changeNode.textContent = "Dato no disponible";
+      return;
+    }
+    valueNode.textContent = quote.displayValue;
+    changeNode.textContent = quote.note;
   });
-  nodes.loadExampleBtn.addEventListener("click", exampleProfile);
-  nodes.resetBtnTop.addEventListener("click", resetAll);
-  nodes.analyzeBtn.addEventListener("click", buildAnalysisIfPossible);
+
+  drawMarketChart();
+  renderCommitteePanel();
 }
 
-function resetAll() {
-  localStorage.removeItem(STORAGE_KEY);
-  state.currentIndex = 0;
-  state.answers = {};
-  state.analysisBuilt = false;
-  nodes.sessionLabel.textContent = "Sin guardar";
-  render();
+function drawMarketChart() {
+  if (!nodes.marketChart) {
+    return;
+  }
+
+  const context = nodes.marketChart.getContext("2d");
+  const width = nodes.marketChart.width;
+  const height = nodes.marketChart.height;
+  context.clearRect(0, 0, width, height);
+
+  const series = MARKET_STATE.series[MARKET_STATE.selectedSeries] || [];
+  const values = series.map((point) => point.close).filter((value) => Number.isFinite(value));
+  const caption = {
+    sp500: "S&P 500, cierre ajustado de la última ventana disponible",
+    merval: "Merval proxy vía Yahoo Finance",
+    mep: "USD/ARS como proxy de tipo de cambio y dolarización",
+  }[MARKET_STATE.selectedSeries] || "Serie semanal";
+
+  if (nodes.chartCaption) {
+    nodes.chartCaption.textContent = caption;
+  }
+
+  if (!values.length) {
+    context.fillStyle = getComputedStyle(document.body).getPropertyValue("--muted");
+    context.font = "600 18px Inter, system-ui, sans-serif";
+    context.fillText("Sin datos de serie todavía", 28, height / 2);
+    return;
+  }
+
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+  const padding = 28;
+  const chartWidth = width - padding * 2;
+  const chartHeight = height - padding * 2;
+
+  context.lineWidth = 3;
+  context.strokeStyle = "rgba(31, 111, 235, 0.9)";
+  context.beginPath();
+  values.forEach((value, index) => {
+    const x = padding + (chartWidth * index) / Math.max(values.length - 1, 1);
+    const y = padding + chartHeight - ((value - min) / range) * chartHeight;
+    if (index === 0) {
+      context.moveTo(x, y);
+    } else {
+      context.lineTo(x, y);
+    }
+  });
+  context.stroke();
+
+  context.fillStyle = "rgba(31, 111, 235, 0.12)";
+  context.lineTo(width - padding, height - padding);
+  context.lineTo(padding, height - padding);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = getComputedStyle(document.body).getPropertyValue("--muted");
+  context.font = "600 13px Inter, system-ui, sans-serif";
+  context.fillText(`Min ${min.toFixed(2)}`, 30, 28);
+  context.fillText(`Max ${max.toFixed(2)}`, 120, 28);
+}
+
+function asCurrency(value) {
+  return moneyFormatter("ARS").format(value);
+}
+
+function formatRate(value) {
+  return `${Number(value).toFixed(2)}%`;
+}
+
+async function fetchJson(url, options = {}) {
+  try {
+    const response = await fetch(url, options);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    return response.json();
+  } catch (error) {
+    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+    const proxyResponse = await fetch(proxyUrl, options);
+    if (!proxyResponse.ok) {
+      throw error;
+    }
+    const proxyPayload = await proxyResponse.json();
+    return JSON.parse(proxyPayload.contents);
+  }
+}
+
+async function loadDolarQuotes() {
+  const endpoints = {
+    mep: "https://dolarapi.com/v1/dolares/bolsa",
+    ccl: "https://dolarapi.com/v1/dolares/contadoconliqui",
+    oficial: "https://dolarapi.com/v1/dolares/oficial",
+  };
+
+  const entries = await Promise.allSettled(
+    Object.entries(endpoints).map(async ([key, url]) => {
+      const data = await fetchJson(url);
+      const raw = Number(data.venta ?? data.compra ?? data.promedio ?? data.valor);
+      return [key, {
+        raw,
+        displayValue: asCurrency(raw),
+        note: data.variacion ? `${data.nombre || key.toUpperCase()} · ${Number(data.variacion).toFixed(2)}% diaria` : data.nombre || key.toUpperCase(),
+      }];
+    })
+  );
+
+  return Object.fromEntries(entries.filter((entry) => entry.status === "fulfilled").map((entry) => entry.value));
+}
+
+async function loadFredSeries(seriesId) {
+  if (!SOURCE_CONFIG.fredApiKey) {
+    return null;
+  }
+
+  const url = new URL("https://api.stlouisfed.org/fred/series/observations");
+  url.searchParams.set("series_id", seriesId);
+  url.searchParams.set("api_key", SOURCE_CONFIG.fredApiKey);
+  url.searchParams.set("file_type", "json");
+  const payload = await fetchJson(url.toString());
+  const observations = payload.observations || [];
+  const values = observations.map((item) => Number(item.value)).filter((value) => Number.isFinite(value));
+  if (!values.length) {
+    return null;
+  }
+  const current = values.at(-1);
+  const previous = values.at(-2) || current;
+  return {
+    raw: current,
+    displayValue: formatRate(current),
+    note: `${seriesId} · ${previous === current ? "sin delta" : `${(current - previous).toFixed(2)} puntos`}`,
+  };
+}
+
+async function loadFredSnapshot() {
+  const [fed, cpi, us10y] = await Promise.allSettled([
+    loadFredSeries("FEDFUNDS"),
+    loadFredSeries("CPIAUCSL"),
+    loadFredSeries("DGS10"),
+  ]);
+
+  return {
+    fed: fed.status === "fulfilled" ? fed.value : null,
+    cpi: cpi.status === "fulfilled" ? cpi.value : null,
+    us10y: us10y.status === "fulfilled" ? us10y.value : null,
+  };
+}
+
+async function loadYahooSeries(symbol, range = "1mo", interval = "1d") {
+  const url = new URL(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`);
+  url.searchParams.set("range", range);
+  url.searchParams.set("interval", interval);
+  const payload = await fetchJson(url.toString());
+  const result = payload.chart?.result?.[0];
+  if (!result) {
+    return [];
+  }
+  const timestamps = result.timestamp || [];
+  const closes = result.indicators?.quote?.[0]?.close || [];
+  return timestamps.map((timestamp, index) => ({
+    at: timestamp * 1000,
+    close: Number(closes[index]),
+  })).filter((point) => Number.isFinite(point.close));
+}
+
+async function loadNewsFeed() {
+  const feeds = [
+    "https://www.ambito.com/rss/pages/economia.xml",
+    "https://www.cronista.com/feed/",
+  ];
+
+  for (const feed of feeds) {
+    try {
+      const url = new URL("https://api.rss2json.com/v1/api.json");
+      url.searchParams.set("rss_url", feed);
+      const payload = await fetchJson(url.toString());
+      const items = (payload.items || []).slice(0, 5).map((item) => ({
+        title: item.title,
+        link: item.link,
+        description: item.description?.replace(/<[^>]+>/g, "").slice(0, 140),
+      }));
+      if (items.length) {
+        return items;
+      }
+    } catch {
+      // Try next feed.
+    }
+  }
+
+  return [
+    { title: "Sin feed disponible", link: "#", description: "Las fuentes RSS no respondieron. El panel queda listo para reintentar." },
+  ];
+}
+
+async function loadIolSnapshot() {
+  if (!SOURCE_CONFIG.iolToken) {
+    return null;
+  }
+
+  const baseUrl = "https://api.invertironline.com/api/v2";
+  const headers = { Authorization: `Bearer ${SOURCE_CONFIG.iolToken}` };
+  const [account, portfolio] = await Promise.allSettled([
+    fetchJson(`${baseUrl}/estadocuenta`, { headers }),
+    fetchJson(`${baseUrl}/portafolio/argentina`, { headers }),
+  ]);
+
+  return {
+    account: account.status === "fulfilled" ? account.value : null,
+    portfolio: portfolio.status === "fulfilled" ? portfolio.value : null,
+  };
+}
+
+async function loadBcraSnapshot() {
+  if (!SOURCE_CONFIG.bcraBaseUrl) {
+    return null;
+  }
+
+  try {
+    const url = new URL(SOURCE_CONFIG.bcraBaseUrl);
+    url.pathname = `${url.pathname.replace(/\/$/, "")}/status`;
+    await fetchJson(url.toString());
+    return { displayValue: "Disponible", note: "Base BCRA conectada" };
+  } catch {
+    return { displayValue: "Pendiente", note: "Configurar rutas de series BCRA" };
+  }
+}
+
+async function refreshMarketDashboard() {
+  if (nodes.marketLastUpdated) {
+    nodes.marketLastUpdated.textContent = "Actualizando mercado...";
+  }
+
+  const [dolarQuotes, fredSnapshot, sp500Series, mervalSeries, mepSeries, newsFeed, bcraSnapshot, iolSnapshot] = await Promise.allSettled([
+    loadDolarQuotes(),
+    loadFredSnapshot(),
+    loadYahooSeries("^GSPC", "1mo", "1d"),
+    loadYahooSeries("^MERV", "1mo", "1d"),
+    loadYahooSeries("ARS=X", "1mo", "1d"),
+    loadNewsFeed(),
+    loadBcraSnapshot(),
+    loadIolSnapshot(),
+  ]);
+
+  MARKET_STATE.quotes = {
+    ...(dolarQuotes.status === "fulfilled" ? dolarQuotes.value : {}),
+    fed: fredSnapshot.status === "fulfilled" ? fredSnapshot.value.fed : null,
+    cpi: fredSnapshot.status === "fulfilled" ? fredSnapshot.value.cpi : null,
+    us10y: fredSnapshot.status === "fulfilled" ? fredSnapshot.value.us10y : null,
+    risk: bcraSnapshot.status === "fulfilled" ? bcraSnapshot.value : null,
+  };
+  MARKET_STATE.series = {
+    sp500: sp500Series.status === "fulfilled" ? sp500Series.value : [],
+    merval: mervalSeries.status === "fulfilled" ? mervalSeries.value : [],
+    mep: mepSeries.status === "fulfilled" ? mepSeries.value : [],
+  };
+  MARKET_STATE.news = newsFeed.status === "fulfilled" ? newsFeed.value : [];
+  MARKET_STATE.sources = {
+    DolarAPI: dolarQuotes.status,
+    FRED: SOURCE_CONFIG.fredApiKey ? fredSnapshot.status : "missing-key",
+    Yahoo: sp500Series.status,
+    BCRA: SOURCE_CONFIG.bcraBaseUrl ? bcraSnapshot.status : "missing-url",
+    IOL: SOURCE_CONFIG.iolToken ? iolSnapshot.status : "missing-token",
+  };
+
+  if (fredSnapshot.status === "fulfilled") {
+    MARKET_STATE.quotes.fed = fredSnapshot.value.fed;
+    MARKET_STATE.quotes.cpi = fredSnapshot.value.cpi;
+    MARKET_STATE.quotes.us10y = fredSnapshot.value.us10y;
+  }
+
+  if (bcraSnapshot.status === "fulfilled") {
+    MARKET_STATE.quotes.risk = bcraSnapshot.value;
+  }
+
+  MARKET_STATE.lastUpdated = new Date().toISOString();
+  renderMarketDashboard();
+  renderCommitteePanel();
+
+  if (iolSnapshot.status === "fulfilled" && iolSnapshot.value) {
+    addChatMessage("Sistema", "La fuente IOL respondió y quedó lista para ampliar el tracker de cartera.", "system");
+  }
+}
+
+function renderNewsFeed() {
+  if (!nodes.newsFeed) {
+    return;
+  }
+
+  if (!MARKET_STATE.news.length) {
+    nodes.newsFeed.innerHTML = `
+      <li>
+        <strong>Sin titulares todavía</strong>
+        <small>El feed quedó listo; si una fuente no responde, el panel mantiene el resto del dashboard activo.</small>
+      </li>
+    `;
+    return;
+  }
+
+  nodes.newsFeed.innerHTML = MARKET_STATE.news
+    .map(
+      (item) => `
+        <li>
+          <strong><a href="${escapeAttribute(item.link)}" target="_blank" rel="noreferrer">${escapeHtml(item.title)}</a></strong>
+          <small>${escapeHtml(item.description || "Sin resumen disponible.")}</small>
+        </li>
+      `
+    )
+    .join("");
+}
+
+function renderSourceConfigPanel() {
+  renderSourceInputs();
+}
+
+function attachAnalysisEvents() {
+  nodes.analysisOutput.querySelectorAll("[data-decision-status]").forEach((button) => {
+    button.addEventListener("click", () => saveInterviewSnapshot(button.dataset.decisionStatus));
+  });
+}
+
+function formatDate(value) {
+  return new Intl.DateTimeFormat("es-AR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function escapeAttribute(value) {
+  return escapeHtml(value).replaceAll("\n", " ");
+}
+
+function renderAll() {
+  renderUserSelect();
+  renderSourceConfigPanel();
+  renderStatic();
+  renderAnalysis();
+  renderMarketDashboard();
+  renderNewsFeed();
+  nodes.themeToggle.textContent = STATE.theme === "dark" ? "Modo claro" : "Modo oscuro";
+}
+
+function bindEvents() {
+  nodes.themeToggle.addEventListener("click", () => {
+    setTheme(STATE.theme === "dark" ? "light" : "dark");
+  });
+
+  nodes.userSelect.addEventListener("change", (event) => switchUser(event.target.value));
+  nodes.newUserBtn.addEventListener("click", () => nodes.newUserName.focus());
+  nodes.createUserBtn.addEventListener("click", createUserFromInput);
+  nodes.loadExampleBtn.addEventListener("click", applyExampleProfile);
+  nodes.saveSnapshotBtn.addEventListener("click", () => saveInterviewSnapshot("propuesta"));
+  nodes.resetBtn.addEventListener("click", clearCurrentUser);
+  nodes.analyzeBtn.addEventListener("click", buildAnalysis);
+  nodes.sendChatBtn.addEventListener("click", sendChatMessage);
+  nodes.chatInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendChatMessage();
+    }
+  });
+  nodes.backBtn.addEventListener("click", previousQuestion);
+  nodes.nextBtn.addEventListener("click", nextQuestion);
+
+  document.querySelectorAll(".nav-pill").forEach((button) => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll(".nav-pill").forEach((item) => item.classList.remove("active"));
+      button.classList.add("active");
+      jumpToSection(button.dataset.jump);
+    });
+  });
+
+  document.querySelectorAll("[data-series]").forEach((button) => {
+    button.addEventListener("click", () => {
+      MARKET_STATE.selectedSeries = button.dataset.series;
+      document.querySelectorAll("[data-series]").forEach((item) => item.classList.remove("active"));
+      button.classList.add("active");
+      drawMarketChart();
+    });
+  });
+
+  nodes.refreshMarketsBtn?.addEventListener("click", refreshMarketDashboard);
+  nodes.refreshNewsBtn?.addEventListener("click", refreshMarketDashboard);
+  nodes.saveSourceConfigBtn?.addEventListener("click", () => {
+    saveSourceConfigFromInputs();
+    refreshMarketDashboard();
+  });
+  nodes.committeeAnalyzeBtn?.addEventListener("click", () => {
+    buildAnalysis();
+    jumpToSection("portfolioTracker");
+  });
+  nodes.committeeHelpBtn?.addEventListener("click", () => {
+    addChatMessage("Comité", "La cartera se ordena por convicción, liquidez y riesgo del perfil. Primero completá la entrevista y luego activamos la lectura automática.", "system");
+  });
+  nodes.committeeAlertBtn?.addEventListener("click", () => {
+    addChatMessage("Comité", "Revisá vencimientos, exposición en dólar y concentración sectorial antes de cerrar cualquier decisión.", "warning");
+  });
+}
+
+function buildPortfolio(scoredAssets, profile) {
+  const slots = profile === "Conservador" || profile === "Defensivo" ? 5 : 6;
+  const selected = scoredAssets.slice(0, slots);
+  const capital = Number(getAnswer("capitalDisponible") || 0);
+  const totalScore = selected.reduce((sum, item) => sum + item.score, 0) || 1;
+
+  let remainingWeight = 100;
+  const portfolio = selected.map((item, index) => {
+    const weight = index === selected.length - 1 ? remainingWeight : Math.max(1, Math.round((item.score / totalScore) * 100));
+    remainingWeight -= weight;
+    return {
+      ...item,
+      weight,
+      amount: Math.round((capital * weight) / 100),
+    };
+  });
+
+  return portfolio.filter((item) => item.weight > 0).sort((a, b) => b.weight - a.weight);
+}
+
+function addHistoryRecord(status, accepted) {
+  const user = activeUser();
+  const record = {
+    id: `record_${Date.now()}`,
+    at: new Date().toISOString(),
+    status,
+    accepted,
+    profile: profileLabel(),
+    capitalDisponible: Number(getAnswer("capitalDisponible") || 0),
+    portfolio: STATE.analysis?.portfolio || [],
+    summary: STATE.analysis?.summary || null,
+    answers: structuredClone(user.answers),
+  };
+  user.history.unshift(record);
+  user.history = user.history.slice(0, 20);
+  user.analysis = STATE.analysis;
+  user.updatedAt = new Date().toISOString();
+  saveState();
+  renderAll();
+  addChatMessage("Sistema", `Se registró la decisión como ${status}.`, "system");
+}
+
+function saveInterviewSnapshot(status) {
+  if (!STATE.analysis) {
+    addChatMessage("Sistema", "No hay análisis para guardar. Completa primero la entrevista.", "warning");
+    return;
+  }
+  addHistoryRecord(status, status === "tomada");
 }
 
 function init() {
-  attachEvents();
-  if (Object.keys(state.answers).length) {
-    nodes.sessionLabel.textContent = "Guardada localmente";
+  ensureActiveUser();
+  setTheme(STATE.theme);
+  bindEvents();
+  renderAll();
+  refreshMarketDashboard();
+  if (!Object.keys(STATE.users).length) {
+    createUserFromInput();
   }
-  render();
+  addChatMessage("Sistema", "La memoria local está activa para este usuario.", "system");
 }
 
 init();
